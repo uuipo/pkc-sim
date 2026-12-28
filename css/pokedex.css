@@ -1,0 +1,2193 @@
+/* Poke'Catch 全图鉴与获取速查页样式表 */
+
+:root {
+  --search-loupe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 16 16' fill='none'%3E%3Ccircle cx='7' cy='7' r='4.75' stroke='%234e5b6e' stroke-width='1.7'/%3E%3Cpath d='M10.5 10.5L13.8 13.8' stroke='%234e5b6e' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+  --mv-phys-light: #9a4e04;
+  --mv-phys-dark: #f09a42;
+  --mv-spec-light: #1d56b0;
+  --mv-spec-dark: #6aa4ff;
+  --mv-phys: var(--mv-phys-light);
+  --mv-spec: var(--mv-spec-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --search-loupe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 16 16' fill='none'%3E%3Ccircle cx='7' cy='7' r='4.75' stroke='%2398a6ba' stroke-width='1.7'/%3E%3Cpath d='M10.5 10.5L13.8 13.8' stroke='%2398a6ba' stroke-width='1.7' stroke-linecap='round'/%3E%3C/svg%3E");
+    --mv-phys: var(--mv-phys-dark);
+    --mv-spec: var(--mv-spec-dark);
+  }
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --mv-phys: light-dark(var(--mv-phys-light), var(--mv-phys-dark));
+    --mv-spec: light-dark(var(--mv-spec-light), var(--mv-spec-dark));
+  }
+}
+
+.pokedex-main {
+  max-inline-size: 1860px;
+  margin-inline: auto;
+  padding: 0.62rem 0.85rem 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+}
+
+.pokedex-mobile-bar {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  .pokedex-main {
+    padding: 0.55rem max(0.55rem, env(safe-area-inset-right, 0px)) 1.5rem max(0.55rem, env(safe-area-inset-left, 0px));
+  }
+}
+
+/* 筛选与搜索表单 */
+.pokedex-filter-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.52rem;
+}
+
+.filter-bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.52rem;
+}
+
+.search-field {
+  flex: 1.5 1 250px;
+  min-inline-size: 0;
+}
+
+.filter-select-field {
+  flex: 1 1 155px;
+  min-inline-size: 0;
+}
+
+.filter-select-compact {
+  flex: 0.78 1 124px;
+  min-inline-size: 0;
+}
+
+.pokedex-adv-fold {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  padding: 0.44rem 0.68rem;
+  min-inline-size: 0;
+}
+
+.pokedex-adv-summary {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text);
+  min-block-size: 28px;
+  user-select: none;
+}
+
+.pokedex-adv-summary::-webkit-details-marker {
+  display: none;
+}
+
+.pokedex-adv-summary > span:first-child::before {
+  content: "▸";
+  display: inline-block;
+  margin-inline-end: 0.35rem;
+  color: var(--muted);
+  transition: transform 0.14s ease-out;
+}
+
+.pokedex-adv-fold[open] > .pokedex-adv-summary > span:first-child::before {
+  transform: rotate(90deg);
+}
+
+.pokedex-adv-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  margin-block-start: 0.5rem;
+  min-inline-size: 0;
+}
+
+.pokedex-adv-body .move-filter-fieldset {
+  background: var(--surface);
+}
+
+.pokedex-active-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+  padding-block-start: 0.12rem;
+}
+
+.pc-pill-btn {
+  border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+  color: var(--accent);
+}
+
+.filter-bar-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.control-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.control-field label {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.pokedex-filter-form input[type="search"],
+.pokedex-filter-form select {
+  inline-size: 100%;
+  min-block-size: 38px;
+  padding: 0.38rem 0.7rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  transition-property: border-color, box-shadow;
+  transition-duration: 140ms;
+  transition-timing-function: ease-out;
+}
+
+@media (max-width: 640px) {
+  .pokedex-filter-form input[type="search"],
+  .pokedex-filter-form select {
+    font-size: 1rem;
+  }
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pokedex-filter-form .search-input-wrap input[type="search"] {
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding-inline-start: 2.25rem;
+  padding-inline-end: 0.75rem;
+  background-image: var(--search-loupe);
+  background-repeat: no-repeat;
+  background-position: 0.72rem center;
+  background-size: 15px 15px;
+}
+
+.pokedex-filter-form .search-input-wrap:has(#clear-q-btn:not([hidden])) input[type="search"] {
+  padding-inline-end: 3.6rem;
+}
+
+.pokedex-filter-form .search-input-wrap input[type="search"]::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.search-clear-btn {
+  position: absolute;
+  inset-inline-end: 0.36rem;
+  min-block-size: 26px;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: color, border-color, background-color;
+  transition-duration: 130ms;
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) {
+  .search-clear-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+}
+
+@media (forced-colors: active) {
+  .pokedex-filter-form .search-input-wrap input[type="search"] {
+    background-image: none;
+    padding-inline-start: 0.72rem;
+  }
+}
+
+.pokedex-filter-form select {
+  appearance: none;
+  padding-inline-end: 2.05rem;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 14px 14px;
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .pokedex-filter-form select,
+  .pagination-bar select,
+  .acq-region-control select {
+    appearance: auto;
+    background-image: none;
+    padding-inline-end: 0.65rem;
+  }
+}
+
+@media (hover: hover) {
+  .pokedex-filter-form input[type="search"]:hover,
+  .pokedex-filter-form select:hover {
+    border-color: var(--accent);
+  }
+}
+
+.pokedex-filter-form input[type="search"]:focus-visible,
+.pokedex-filter-form select:focus-visible,
+.pagination-bar input:focus-visible,
+.pagination-bar select:focus-visible,
+.acq-region-control select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.switch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 38px;
+  padding: 0.25rem 0.72rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: border-color, background-color;
+  transition-duration: 140ms;
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) {
+  .switch-chip:hover {
+    border-color: var(--accent);
+  }
+}
+
+.switch-chip:has(input:checked) {
+  border-color: var(--gold-border);
+  background: color-mix(in oklab, var(--gold-bg) 45%, var(--surface));
+}
+
+.filter-bar-end .btn {
+  min-block-size: 38px;
+}
+
+/* 18 属性多选胶囊栏 */
+.type-filter-fieldset {
+  margin: 0;
+  padding: 0.55rem 0.75rem 0.62rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+}
+
+.type-filter-hdr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-block-end: 0.42rem;
+}
+
+.type-filter-hdr legend {
+  padding: 0;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.type-checkbox-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.36rem;
+}
+
+.type-check-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-block-size: 28px;
+  padding: 0.2rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: scale, box-shadow, border-color, background-color;
+  transition-duration: 140ms;
+  transition-timing-function: ease-out;
+}
+
+.type-check-pill input {
+  position: absolute;
+  opacity: 0;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+}
+
+.type-check-dot {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+
+@media (hover: hover) {
+  .type-check-pill:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-xs);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .type-check-pill:active {
+    scale: 0.96;
+  }
+}
+
+.type-check-pill:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.type-check-pill:has(input:checked) {
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+
+.type-check-pill:has(input:checked)::after {
+  content: "✓";
+  font-size: 0.71rem;
+  margin-inline-start: 0.08rem;
+}
+
+.type-check-pill:has(input:checked) .type-check-dot {
+  background: #ffffff !important;
+}
+
+/* 状态与一体化分页栏 */
+.toolbar-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding-block: 0.05rem;
+}
+
+.toolbar-bottom {
+  justify-content: flex-end;
+}
+
+.pokedex-status {
+  font-size: 0.85rem;
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.81rem;
+}
+
+.pagination-bar select,
+.pagination-bar input[type="number"] {
+  min-block-size: 32px;
+  padding: 0.2rem 0.55rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-bar select {
+  appearance: none;
+  min-inline-size: 6.9rem;
+  padding-inline-end: 1.85rem;
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.55rem center;
+  background-size: 13px 13px;
+  cursor: pointer;
+}
+
+.page-nav-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.page-nav-btn {
+  appearance: none;
+  border: 0;
+  border-inline-end: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  min-block-size: 30px;
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, color;
+  transition-duration: 130ms;
+  transition-timing-function: ease-out;
+}
+
+.page-nav-btn:last-child {
+  border-inline-end: 0;
+}
+
+@media (hover: hover) {
+  .page-nav-btn:hover:not(:disabled) {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+.page-nav-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.page-info {
+  color: var(--muted);
+  padding-inline: 0.6rem;
+  border-inline-end: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+  background: var(--surface-alt);
+  line-height: 30px;
+}
+
+.pagination-bar input[type="number"] {
+  inline-size: 3.8rem;
+  text-align: center;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+.pagination-bar input[type="number"]::-webkit-inner-spin-button,
+.pagination-bar input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.empty-actions {
+  margin-block-start: 0.85rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+/* 响应式全图鉴数据表 */
+.pokedex-table-wrap {
+  overflow-x: auto;
+  overflow-y: visible;
+  max-inline-size: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.pokedex-table-wrap:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pokedex-table {
+  width: 100%;
+  min-inline-size: 1255px;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.82rem;
+}
+
+.pokedex-table tbody tr {
+  content-visibility: auto;
+  contain-intrinsic-size: 64px;
+}
+
+.pokedex-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+}
+
+@media (min-width: 1310px) {
+  .pokedex-table-wrap {
+    overflow: visible;
+  }
+
+  .pokedex-table thead {
+    inset-block-start: var(--pokedex-sticky-top, 3.45rem);
+    z-index: 5;
+  }
+
+  .pokedex-table thead tr:first-child th:first-child {
+    border-start-start-radius: calc(var(--radius-md) - 1px);
+  }
+
+  .pokedex-table thead tr:first-child th:last-child {
+    border-start-end-radius: calc(var(--radius-md) - 1px);
+  }
+
+  .pokedex-table:not(.is-grouped-table) tbody:last-of-type tr:last-child td:first-child,
+  .pokedex-table.is-grouped-table {
+    border-end-start-radius: calc(var(--radius-md) - 1px);
+  }
+
+  .pokedex-table:not(.is-grouped-table) tbody:last-of-type tr:last-child td:last-child,
+  .pokedex-table.is-grouped-table {
+    border-end-end-radius: calc(var(--radius-md) - 1px);
+  }
+}
+
+.pokedex-table thead th {
+  background: var(--surface-alt);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-align: start;
+  border-block-end: 2px solid var(--border-strong);
+  border-inline-end: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  padding: 0.46rem 0.45rem;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.pokedex-table thead th:last-child,
+.pokedex-table tbody td:last-child {
+  border-inline-end: 0;
+}
+
+.pokedex-table thead th:has(> button) {
+  padding: 0;
+}
+
+.pokedex-table thead th > button,
+.acq-sort-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  inline-size: 100%;
+  min-block-size: 40px;
+  padding: 0.36rem 0.22rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.16rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition-property: color, background-color;
+  transition-duration: 130ms;
+  transition-timing-function: ease-out;
+}
+
+.pokedex-table thead th.col-id > button,
+.pokedex-table thead th.col-rating > button,
+.pokedex-table thead th.col-rating-all > button {
+  justify-content: space-between;
+  padding-inline: 0.4rem;
+}
+
+@media (hover: hover) {
+  .pokedex-table thead th > button:hover,
+  .acq-sort-btn:hover {
+    color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 6%, transparent);
+  }
+}
+
+.pokedex-table thead th > button:focus-visible,
+.acq-sort-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* 表头「获取方式」内置地区筛选 */
+.pokedex-table thead th.col-acq {
+  padding: 0.24rem 0.48rem;
+}
+
+.acq-header-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.acq-sort-btn {
+  inline-size: auto;
+  min-block-size: 30px;
+  padding: 0.18rem 0.42rem;
+  border-radius: 6px;
+}
+
+.acq-region-control select {
+  appearance: none;
+  min-block-size: 28px;
+  padding: 0.14rem 1.75rem 0.14rem 0.52rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface);
+  background-image: var(--select-chevron);
+  background-repeat: no-repeat;
+  background-position: right 0.45rem center;
+  background-size: 13px 13px;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .acq-region-control select:hover {
+    border-color: var(--accent);
+  }
+}
+
+.sort-icon::after {
+  content: "⇅";
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.pokedex-table thead th[aria-sort] {
+  color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 11%, var(--surface-alt));
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+#pokedex-table[data-sort-col="id"] tbody tr.tier-row > td:nth-child(1),
+#pokedex-table[data-sort-col="hp"] tbody tr.tier-row > td:nth-child(4),
+#pokedex-table[data-sort-col="atk"] tbody tr.tier-row > td:nth-child(5),
+#pokedex-table[data-sort-col="def"] tbody tr.tier-row > td:nth-child(6),
+#pokedex-table[data-sort-col="spa"] tbody tr.tier-row > td:nth-child(7),
+#pokedex-table[data-sort-col="spd"] tbody tr.tier-row > td:nth-child(8),
+#pokedex-table[data-sort-col="spe"] tbody tr.tier-row > td:nth-child(9),
+#pokedex-table[data-sort-col="bst"] tbody tr.tier-row > td:nth-child(10),
+#pokedex-table[data-sort-col="story"] tbody tr.tier-row > td:nth-child(11),
+#pokedex-table[data-sort-col="all"] tbody tr.tier-row > td:nth-child(12),
+#pokedex-table[data-sort-col="unlock"] tbody tr.tier-row > td:nth-child(13) {
+  background-image: linear-gradient(
+    color-mix(in oklab, var(--accent) 9%, transparent),
+    color-mix(in oklab, var(--accent) 9%, transparent)
+  );
+}
+
+th[aria-sort="ascending"] .sort-icon::after {
+  content: "▲";
+  color: var(--accent);
+}
+
+th[aria-sort="descending"] .sort-icon::after {
+  content: "▼";
+  color: var(--accent);
+}
+
+/* 全稀有度半透明整行背景色（画在 td 上以裁切家族圆角） */
+.pokedex-table tbody tr.tier-common > td {
+  background-color: rgba(100, 116, 139, 0.18);
+}
+.pokedex-table tbody tr.tier-uncommon > td {
+  background-color: rgba(37, 99, 235, 0.18);
+}
+.pokedex-table tbody tr.tier-rare > td {
+  background-color: rgba(147, 51, 234, 0.19);
+}
+.pokedex-table tbody tr.tier-legendary > td {
+  background-color: rgba(217, 119, 6, 0.22);
+}
+.pokedex-table tbody tr.tier-unique > td {
+  background-color: rgba(225, 29, 72, 0.21);
+}
+.pokedex-table tbody tr.tier-mega > td {
+  background-color: rgba(245, 184, 74, 0.24);
+}
+
+@media (prefers-color-scheme: dark) {
+  .pokedex-table tbody tr.tier-common > td {
+    background-color: rgba(71, 85, 105, 0.24);
+  }
+  .pokedex-table tbody tr.tier-uncommon > td {
+    background-color: rgba(30, 64, 175, 0.28);
+  }
+  .pokedex-table tbody tr.tier-rare > td {
+    background-color: rgba(107, 33, 168, 0.28);
+  }
+  .pokedex-table tbody tr.tier-legendary > td {
+    background-color: rgba(180, 83, 9, 0.30);
+  }
+  .pokedex-table tbody tr.tier-unique > td {
+    background-color: rgba(190, 18, 60, 0.28);
+  }
+  .pokedex-table tbody tr.tier-mega > td {
+    background-color: rgba(217, 152, 34, 0.30);
+  }
+}
+
+@media (hover: hover) {
+  .pokedex-table tbody tr:not(.family-toggle-row):hover > td,
+  .pokedex-table tbody.family-group tr:not(.family-toggle-row):hover > td {
+    background-image: linear-gradient(
+      color-mix(in oklab, var(--accent) 7%, transparent),
+      color-mix(in oklab, var(--accent) 7%, transparent)
+    );
+  }
+}
+
+.pokedex-table tbody td {
+  padding: 0.52rem 0.4rem;
+  border-block-end: 1px solid var(--border);
+  border-inline-end: 1px solid color-mix(in oklab, var(--border) 68%, transparent);
+  vertical-align: top;
+}
+
+.pokedex-table:not(.is-grouped-table) tbody:last-of-type tr:last-child td {
+  border-block-end: 0;
+}
+
+.col-id {
+  inline-size: 74px;
+  min-inline-size: 74px;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-sprite {
+  inline-size: 84px;
+  min-inline-size: 84px;
+  text-align: center;
+}
+
+.col-name {
+  inline-size: 126px;
+  min-inline-size: 126px;
+}
+
+.col-stat {
+  inline-size: 45px;
+  min-inline-size: 45px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-rating {
+  inline-size: 120px;
+  min-inline-size: 120px;
+}
+
+.col-rating-all {
+  inline-size: 86px;
+  min-inline-size: 86px;
+}
+
+.col-acq {
+  min-inline-size: 270px;
+  max-inline-size: 440px;
+  overflow-wrap: anywhere;
+}
+
+.col-comment {
+  min-inline-size: 180px;
+  max-inline-size: 280px;
+  overflow-wrap: anywhere;
+}
+
+.dex-id-num {
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.mon-flags {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-block-start: 0.25rem;
+}
+
+.mini-tag {
+  display: inline-block;
+  width: fit-content;
+  font-size: 0.69rem;
+  font-weight: 600;
+  padding: 0.06rem 0.34rem;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.mini-tag-warn {
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  border-color: var(--warn-border);
+}
+
+.mini-tag-legend {
+  background: var(--gold-bg);
+  color: var(--gold-fg);
+  border-color: var(--gold-border);
+}
+
+.mini-tag-mega {
+  background: color-mix(in oklab, #f5b84a 20%, var(--surface));
+  color: #a16207;
+  border-color: color-mix(in oklab, #f5b84a 55%, var(--border));
+}
+
+@media (prefers-color-scheme: dark) {
+  .mini-tag-mega {
+    color: #f5b84a;
+  }
+}
+
+.sprite-cell-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.24rem;
+}
+
+.pokedex-sprite {
+  inline-size: 72px;
+  block-size: 72px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  border-radius: var(--radius-sm);
+  outline: 1px solid var(--img-outline);
+  outline-offset: -1px;
+}
+
+.mon-zh-name {
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 1.28;
+}
+
+.mon-en-name {
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-block-start: 0.12rem;
+  overflow-wrap: break-word;
+}
+
+.type-badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+  margin-block-start: 0.34rem;
+}
+
+.type-badge {
+  display: inline-block;
+  padding: 0.1rem 0.44rem;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: #64748b;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.type-normal { background: #7a7d66; }
+.type-fire { background: #d94c24; }
+.type-water { background: #2674d9; }
+.type-grass { background: #2c8f43; }
+.type-electric { background: #b58300; }
+.type-ice { background: #2c8ea3; }
+.type-fighting { background: #aa2e25; }
+.type-poison { background: #893b9c; }
+.type-ground { background: #a87b2d; }
+.type-flying { background: #5c6fd6; }
+.type-psychic { background: #cf3468; }
+.type-bug { background: #6b8a18; }
+.type-rock { background: #8a733b; }
+.type-ghost { background: #5a4987; }
+.type-dragon { background: #533ad6; }
+.type-dark { background: #4d3d34; }
+.type-steel { background: #5a6d82; }
+.type-fairy { background: #c24b8e; }
+
+.type-check-pill.type-normal .type-check-dot,
+.type-check-pill.type-normal:has(input:checked) { background: #7a7d66; }
+.type-check-pill.type-fire .type-check-dot,
+.type-check-pill.type-fire:has(input:checked) { background: #d94c24; }
+.type-check-pill.type-water .type-check-dot,
+.type-check-pill.type-water:has(input:checked) { background: #2674d9; }
+.type-check-pill.type-grass .type-check-dot,
+.type-check-pill.type-grass:has(input:checked) { background: #2c8f43; }
+.type-check-pill.type-electric .type-check-dot,
+.type-check-pill.type-electric:has(input:checked) { background: #b58300; }
+.type-check-pill.type-ice .type-check-dot,
+.type-check-pill.type-ice:has(input:checked) { background: #2c8ea3; }
+.type-check-pill.type-fighting .type-check-dot,
+.type-check-pill.type-fighting:has(input:checked) { background: #aa2e25; }
+.type-check-pill.type-poison .type-check-dot,
+.type-check-pill.type-poison:has(input:checked) { background: #893b9c; }
+.type-check-pill.type-ground .type-check-dot,
+.type-check-pill.type-ground:has(input:checked) { background: #a87b2d; }
+.type-check-pill.type-flying .type-check-dot,
+.type-check-pill.type-flying:has(input:checked) { background: #5c6fd6; }
+.type-check-pill.type-psychic .type-check-dot,
+.type-check-pill.type-psychic:has(input:checked) { background: #cf3468; }
+.type-check-pill.type-bug .type-check-dot,
+.type-check-pill.type-bug:has(input:checked) { background: #6b8a18; }
+.type-check-pill.type-rock .type-check-dot,
+.type-check-pill.type-rock:has(input:checked) { background: #8a733b; }
+.type-check-pill.type-ghost .type-check-dot,
+.type-check-pill.type-ghost:has(input:checked) { background: #5a4987; }
+.type-check-pill.type-dragon .type-check-dot,
+.type-check-pill.type-dragon:has(input:checked) { background: #533ad6; }
+.type-check-pill.type-dark .type-check-dot,
+.type-check-pill.type-dark:has(input:checked) { background: #4d3d34; }
+.type-check-pill.type-steel .type-check-dot,
+.type-check-pill.type-steel:has(input:checked) { background: #5a6d82; }
+.type-check-pill.type-fairy .type-check-dot,
+.type-check-pill.type-fairy:has(input:checked) { background: #c24b8e; }
+
+.type-check-pill:not(:has(input:checked)) {
+  background: var(--surface) !important;
+}
+
+@media (forced-colors: active) {
+  .type-check-pill:has(input:checked) {
+    border: 2px solid Highlight;
+  }
+}
+
+.stat-cell {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stat-bst {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* 推荐分单元格 */
+.rating-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.rating-score-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+
+.rating-score {
+  font-size: 1.04rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rating-star {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.06rem 0.34rem;
+  border-radius: 5px;
+  width: fit-content;
+  white-space: nowrap;
+}
+
+.star-5 { background: var(--gold-bg); color: var(--gold-fg); border: 1px solid var(--gold-border); }
+.star-4 { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid var(--ok-border); }
+.star-3 { background: var(--info-bg); color: var(--info-fg); border: 1px solid var(--info-border); }
+.star-2 { background: var(--surface-alt); color: var(--text); border: 1px solid var(--border); }
+.star-1 { background: var(--surface-alt); color: var(--muted); border: 1px solid var(--border); }
+.star-0 { background: var(--surface-alt); color: var(--muted); border: 1px dashed var(--border); }
+
+.rating-gen-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  margin-block-start: 0.1rem;
+}
+
+.rating-chip {
+  font-size: 0.69rem;
+  padding: 0.04rem 0.28rem;
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 置顶进化方式框与地区捕捉 bullets */
+.evo-top-box {
+  margin-block-end: 0.45rem;
+  padding: 0.38rem 0.56rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--info-border);
+  border-inline-start: 3px solid var(--info-solid);
+  background: var(--info-bg);
+}
+
+.gen-block-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.gen-block {
+  padding-block-end: 0.38rem;
+  border-block-end: 1px dashed var(--border);
+}
+
+.gen-block:last-child {
+  padding-block-end: 0;
+  border-block-end: 0;
+}
+
+.gen-block-hdr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+  margin-block-end: 0.22rem;
+}
+
+.gen-pill {
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 0.06rem 0.4rem;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.gen-post-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.acq-bullets {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  line-height: 1.44;
+}
+
+.acq-bullets li {
+  margin-block-end: 0.18rem;
+}
+
+.sub-disclosure {
+  margin-block-start: 0.26rem;
+  font-size: 0.78rem;
+}
+
+.sub-disclosure > summary {
+  cursor: pointer;
+  color: var(--info-fg);
+  font-weight: 600;
+  user-select: none;
+  padding-block: 0.08rem;
+}
+
+@media (hover: hover) {
+  .sub-disclosure > summary:hover {
+    text-decoration: underline;
+  }
+}
+
+.sub-disclosure > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+.sub-disclosure ul {
+  margin: 0.22rem 0 0;
+  padding-inline-start: 1.1rem;
+  color: var(--muted);
+  line-height: 1.42;
+}
+
+.combat-comment {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.48;
+}
+
+/* 避坑/约束独立红字提醒列表 */
+.combat-warnings {
+  margin: 0.32rem 0 0;
+  padding-inline-start: 1.05rem;
+  font-size: 0.74rem;
+  line-height: 1.44;
+  color: var(--danger-fg);
+}
+
+.combat-warnings li + li {
+  margin-block-start: 0.14rem;
+}
+
+/* 家族聚合圆角边框（仅在非图鉴编号排序的家族分组模式下生效） */
+.pokedex-table.is-grouped-table {
+  padding: 0 0.42rem 0.6rem;
+  background: var(--surface-alt);
+}
+
+.pokedex-table.is-grouped-table tbody.family-group:first-of-type::before {
+  content: "";
+  display: table-row;
+  block-size: 8px;
+}
+
+.pokedex-table.is-grouped-table tbody.family-group:not(:last-of-type)::after {
+  content: "";
+  display: table-row;
+  block-size: 8px;
+}
+
+.pokedex-table tbody.family-group {
+  --fam-bw: 1.5px;
+  --fam-bc: var(--border);
+  --fam-radius: 10px;
+}
+
+.pokedex-table tbody.family-group.is-multi-family {
+  --fam-bw: 3px;
+  --fam-bc: var(--info-solid);
+}
+
+@supports (color: color-mix(in oklab, white, black)) {
+  .pokedex-table tbody.family-group.is-multi-family {
+    --fam-bc: color-mix(in oklab, var(--info-solid) 68%, var(--border));
+  }
+}
+
+.pokedex-table tbody.family-group > tr > td {
+  border-block-end: 1px solid color-mix(in oklab, var(--border) 68%, transparent);
+}
+
+.pokedex-table tbody.family-group > tr:not(.is-group-last) > td {
+  border-block-end: 1px dashed color-mix(in oklab, var(--info-solid) 32%, var(--border));
+}
+
+.pokedex-table tbody.family-group > tr.is-group-first > td {
+  border-block-start: var(--fam-bw) solid var(--fam-bc);
+}
+
+.pokedex-table tbody.family-group > tr.is-group-last > td {
+  border-block-end: var(--fam-bw) solid var(--fam-bc);
+}
+
+.pokedex-table tbody.family-group > tr > td:first-child {
+  border-inline-start: var(--fam-bw) solid var(--fam-bc);
+}
+
+.pokedex-table tbody.family-group > tr > td:last-child {
+  border-inline-end: var(--fam-bw) solid var(--fam-bc);
+}
+
+.pokedex-table tbody.family-group > tr.is-group-first > td:first-child {
+  border-start-start-radius: var(--fam-radius);
+}
+
+.pokedex-table tbody.family-group > tr.is-group-first > td:last-child {
+  border-start-end-radius: var(--fam-radius);
+}
+
+.pokedex-table tbody.family-group > tr.is-group-last > td:first-child {
+  border-end-start-radius: var(--fam-radius);
+}
+
+.pokedex-table tbody.family-group > tr.is-group-last > td:last-child {
+  border-end-end-radius: var(--fam-radius);
+}
+
+.pokedex-table tbody.family-group tr.is-family-sibling {
+  opacity: 0.92;
+}
+
+.pokedex-table tbody.family-group tr.is-family-sibling > td {
+  background-image: linear-gradient(rgba(148, 163, 184, 0.06), rgba(148, 163, 184, 0.06));
+}
+
+/* 同家族未进化形态底部展开/收起行与统一按钮栏 */
+.pokedex-table tbody.family-group > tr.family-toggle-row > td.family-toggle-cell {
+  padding: 0.44rem 0.72rem;
+  background-color: var(--surface-alt);
+  vertical-align: middle;
+}
+
+.family-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  min-block-size: 30px;
+  padding: 0.26rem 0.8rem;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+@media (hover: hover) {
+  .family-collapse-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 6%, var(--surface));
+  }
+}
+
+.collapse-chevron {
+  flex: none;
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .collapse-chevron {
+    transition-property: rotate;
+    transition-duration: 0.18s;
+    transition-timing-function: ease-out;
+  }
+}
+
+.family-collapse-btn[aria-expanded="true"] .collapse-chevron {
+  rotate: 180deg;
+}
+
+.collapse-preview-names {
+  color: var(--muted);
+  font-weight: 500;
+  padding-inline-start: 0.42rem;
+  border-inline-start: 1px solid var(--border);
+}
+
+.evo-item-hint {
+  margin-block-start: 0.22rem;
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.42;
+}
+
+/* 多地区获取方式水平 Tab 组件 */
+.acq-tabs {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  padding: 0.25rem 0.4rem 0.4rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid color-mix(in oklab, var(--border) 82%, transparent);
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+}
+
+.acq-tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  gap: 0.1rem;
+  border-block-end: 1px solid var(--border);
+}
+
+.acq-tab {
+  appearance: none;
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  min-block-size: 28px;
+  padding: 0.18rem 0.4rem;
+  border: 0;
+  border-radius: 5px 5px 0 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition-property: color, background-color;
+  transition-duration: 130ms;
+  transition-timing-function: ease-out;
+}
+
+@media (hover: hover) {
+  .acq-tab:hover {
+    color: var(--text);
+    background: color-mix(in oklab, var(--accent) 6%, transparent);
+  }
+}
+
+.acq-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.acq-tab[aria-selected="true"] {
+  color: var(--accent);
+  font-weight: 700;
+  background: color-mix(in oklab, var(--accent) 9%, transparent);
+}
+
+.acq-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2.5px solid currentColor;
+}
+
+.acq-tab-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* tabpanel 外层保持零内/外边距与零背景边框，以兼容 hidden="until-found" */
+.acq-tabpanel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.acq-tabpanel-inner {
+  padding-block-start: 0.4rem;
+}
+
+/* 评分空位标签（N/A 通关后解锁 / 限定活动） */
+.rating-na {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.rating-na-sub {
+  font-size: 0.71rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+/* 分页跳转与表头排序控件防折行 */
+.page-jump-form {
+  display: inline-flex;
+  gap: 0.28rem;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.acq-region-control {
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .empty-actions .btn {
+    white-space: normal;
+  }
+
+  .page-nav-group {
+    flex-wrap: wrap;
+    max-inline-size: 100%;
+  }
+
+  .page-nav-btn,
+  .page-info {
+    padding-inline: 0.42rem;
+    font-size: 0.75rem;
+  }
+}
+
+/* 移动端与窄平板（< 900px）：卡片式全图鉴 + 顶置搜索/排序/地区快捷条 + 折叠筛选抽屉 */
+@media (max-width: 899px) {
+  .pokedex-mobile-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.42rem;
+    inline-size: 100%;
+  }
+
+  .pokedex-mobile-sort-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex: 1.65 1 188px;
+    min-inline-size: 0;
+  }
+
+  .pokedex-mobile-bar select {
+    padding: 0.34rem 1.6rem 0.34rem 0.5rem;
+    background-position: right 0.42rem center;
+    font-size: 0.875rem;
+  }
+
+  .pokedex-mobile-sort-wrap select {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
+  .pokedex-mobile-dir-btn {
+    flex-shrink: 0;
+    min-inline-size: 38px;
+    min-block-size: 38px;
+    padding: 0 0.55rem;
+    font-weight: 700;
+  }
+
+  .pokedex-mobile-region-sel {
+    flex: 1 1 115px;
+    min-inline-size: 0;
+  }
+
+  .pokedex-filter-toggle-btn {
+    flex-shrink: 0;
+    min-block-size: 38px;
+    gap: 0.32rem;
+  }
+
+  .pokedex-filter-form .search-field {
+    flex: 1 1 100%;
+  }
+
+  /* 筛选抽屉默认收起，点击「筛选」展开 */
+  .pokedex-filter-form:not(.is-mobile-drawer-open) .filter-select-field,
+  .pokedex-filter-form:not(.is-mobile-drawer-open) .filter-bar-end,
+  .pokedex-filter-form:not(.is-mobile-drawer-open) .pokedex-adv-fold,
+  .pokedex-filter-form:not(.is-mobile-drawer-open) .move-filter-fieldset {
+    display: none;
+  }
+
+  .pokedex-filter-form.is-mobile-drawer-open .filter-select-field {
+    flex: 1 1 calc(50% - 0.3rem);
+  }
+
+  .pokedex-filter-form.is-mobile-drawer-open .filter-bar-end {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    padding-block-start: 0.25rem;
+    border-block-start: 1px dashed var(--border);
+  }
+
+  .pokedex-table-wrap {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .pokedex-table,
+  .pokedex-table tbody {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .pokedex-table thead {
+    display: none;
+  }
+
+  .pokedex-table tbody.flat-tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .pokedex-table tbody.family-group {
+    border: 2.5px solid var(--fam-bc);
+    border-radius: var(--fam-radius);
+    overflow: hidden;
+    margin-block-end: 0.72rem;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .pokedex-table tbody.flat-tbody > tr.tier-row {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .pokedex-table tr.tier-row {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: var(--surface);
+  }
+
+  .pokedex-table tr.tier-row[hidden] {
+    display: none !important;
+  }
+
+  .pokedex-table tbody.family-group > tr.tier-row + tr.tier-row {
+    border-block-start: 1px solid var(--border-strong);
+  }
+
+  .pokedex-table tr.tier-row > td {
+    display: flex;
+    flex-direction: column;
+    border: 0 !important;
+    border-radius: 0 !important;
+    min-inline-size: 0;
+    width: auto !important;
+    max-width: none !important;
+    padding: 0.42rem 0.52rem;
+  }
+
+  /* 卡片第 1 行：贴图 + 名称/属性 + 编号/稀有度 */
+  .pokedex-table tr.tier-row > td.col-sprite {
+    grid-column: 1 / 3;
+    grid-row: 1;
+    align-items: center;
+    justify-content: center;
+    padding-inline-end: 0.25rem;
+  }
+
+  .pokedex-table tr.tier-row > td.col-name {
+    grid-column: 3 / 6;
+    grid-row: 1;
+    justify-content: center;
+    padding-inline: 0.25rem;
+  }
+
+  .pokedex-table tr.tier-row > td.col-id {
+    grid-column: 6 / 8;
+    grid-row: 1;
+    align-items: flex-end;
+    justify-content: flex-start;
+    text-align: right;
+    padding-inline-start: 0.2rem;
+  }
+
+  .pokedex-table tr.tier-row > td.col-id .mon-flags {
+    justify-content: flex-end;
+  }
+
+  /* 卡片第 2 行：紧凑 6 围 + 总和单行种族值条 */
+  .pokedex-table tr.tier-row > td.stat-cell {
+    grid-row: 2;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.3rem 0.1rem;
+    border-block-start: 1px solid color-mix(in oklab, var(--border) 75%, transparent) !important;
+    border-block-end: 1px solid color-mix(in oklab, var(--border) 75%, transparent) !important;
+    font-size: 0.82rem;
+  }
+
+  .pokedex-table tr.tier-row > td.stat-cell::before {
+    content: attr(data-stat-label);
+    display: block;
+    font-size: 0.64rem;
+    font-weight: 600;
+    color: var(--muted);
+    line-height: 1.2;
+    margin-block-end: 0.1rem;
+  }
+
+  /* 卡片第 3 行：常规推图分 + 全模式综合分双列 */
+  .pokedex-table tr.tier-row > td.col-rating {
+    grid-column: 1 / 4;
+    grid-row: 3;
+    border-inline-end: 1px solid color-mix(in oklab, var(--border) 75%, transparent) !important;
+  }
+
+  .pokedex-table tr.tier-row > td.col-rating-all {
+    grid-column: 4 / 8;
+    grid-row: 3;
+  }
+
+  .pokedex-table tr.tier-row > td.col-rating::before,
+  .pokedex-table tr.tier-row > td.col-rating-all::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-block-end: 0.2rem;
+  }
+
+  /* 卡片第 4 行：全宽获取方式（含进化置顶与多地区水平 Tab） */
+  .pokedex-table tr.tier-row > td.col-acq {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    border-block-start: 1px solid color-mix(in oklab, var(--border) 75%, transparent) !important;
+  }
+
+  .pokedex-table tr.tier-row > td.col-acq::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-block-end: 0.24rem;
+  }
+
+  /* 卡片第 5 行：全宽备注与红字警示 */
+  .pokedex-table tr.tier-row > td.col-comment {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    border-block-start: 1px dashed color-mix(in oklab, var(--border) 85%, transparent) !important;
+  }
+
+  .pokedex-table tr.tier-row > td.col-comment::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-block-end: 0.2rem;
+  }
+
+  /* 家族底部折叠行通栏展示 */
+  .pokedex-table tr.family-toggle-row {
+    display: block;
+  }
+
+  .pokedex-table tr.family-toggle-row > td.family-toggle-cell {
+    display: block;
+    inline-size: 100%;
+    border: 0 !important;
+    border-block-start: 1px solid var(--border) !important;
+    padding: 0.45rem 0.55rem;
+  }
+
+  .family-collapse-btn {
+    inline-size: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 767px) {
+  .top-bar {
+    position: relative;
+    inset-block-start: auto;
+    z-index: 45;
+    padding: 0.42rem max(0.65rem, env(safe-area-inset-right, 0px)) 0.38rem max(0.65rem, env(safe-area-inset-left, 0px));
+    gap: 0.4rem;
+    backdrop-filter: none;
+  }
+
+  .site-title {
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .version-pill {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.42rem;
+  }
+
+  .type-chart-btn {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.46rem;
+    gap: 0.24rem;
+  }
+
+  .custom-nav a {
+    padding: 0.24rem 0.52rem;
+    font-size: 0.76rem;
+  }
+}
+
+@media (pointer: coarse) and (max-width: 899px) {
+  .pokedex-mobile-bar select,
+  .pokedex-mobile-dir-btn,
+  .pokedex-filter-toggle-btn,
+  .family-collapse-btn,
+  .acq-tab {
+    min-block-size: 44px;
+  }
+}
+
+/* 共享按技能搜索面板 */
+.move-filter-fieldset {
+  margin: 0;
+  padding: 0.52rem 0.75rem 0.58rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-alt);
+  min-inline-size: 0;
+}
+
+.mf-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-block-end: 0.4rem;
+}
+
+.mf-title {
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mf-header-ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.mf-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.36rem;
+}
+
+.mf-rule-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.mf-rule-idx {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  min-inline-size: 1.8rem;
+  text-align: center;
+}
+
+.mf-move-wrap {
+  position: relative;
+  flex: 1.6 1 210px;
+  min-inline-size: 170px;
+  display: flex;
+  align-items: center;
+}
+
+.pokedex-filter-form .mf-move-input,
+.mf-move-input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 32px;
+  padding: 0.22rem 1.85rem 0.22rem 0.55rem;
+  font: inherit;
+  font-size: 0.8rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.mf-move-clear-btn {
+  position: absolute;
+  inset-inline-end: 0.28rem;
+  inline-size: 22px;
+  block-size: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .mf-move-clear-btn:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+.mf-ac-popover {
+  position: absolute;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-start: 0;
+  z-index: 35;
+  inline-size: max(100%, 300px);
+  max-inline-size: min(430px, calc(100vw - 1.6rem));
+  max-block-size: 240px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.mf-ac-hdr,
+.mf-ac-empty {
+  padding: 0.22rem 0.45rem;
+  font-size: 0.71rem;
+  color: var(--muted);
+}
+
+.mf-ac-hdr {
+  border-block-end: 1px solid var(--border);
+}
+
+.mf-ac-item {
+  display: flex;
+  align-items: center;
+  gap: 0.36rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: var(--radius-xs);
+  font-size: 0.78rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+@media (hover: hover) {
+  .mf-ac-item:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+.mf-ac-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.mf-ac-type {
+  font-size: 0.66rem;
+  padding: 0.06rem 0.36rem;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.mf-ac-name {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.mf-ac-item.is-active .mf-ac-name {
+  color: var(--accent);
+}
+
+.mf-ac-meta {
+  margin-inline-start: auto;
+  font-size: 0.71rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pokedex-filter-form .mf-rule-row select,
+.mf-rule-row select {
+  flex: 0 1 auto;
+  min-inline-size: 6.9rem;
+  max-inline-size: 11rem;
+  field-sizing: content;
+  min-block-size: 32px;
+  padding: 0.22rem 1.65rem 0.22rem 0.5rem;
+  font-size: 0.79rem;
+  width: auto;
+}
+
+.mf-power-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  flex: 0 0 auto;
+  min-inline-size: 0;
+}
+
+.mf-power-pair input {
+  inline-size: 5.5rem;
+  min-inline-size: 5.2rem;
+  min-block-size: 32px;
+  padding: 0.22rem 0.42rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-power-sep {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.mf-del-btn {
+  flex: none;
+  min-inline-size: 28px;
+  min-block-size: 28px;
+  padding: 0 0.42rem;
+}
+
+.mf-hint {
+  margin: 0.36rem 0 0;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* 备注列内命中招式高亮条与折叠可学招式表 */
+.matched-moves-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.26rem;
+  margin-block-start: 0.34rem;
+}
+
+.matched-move-chip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.24rem;
+  padding: 0.12rem 0.38rem;
+  border-radius: 999px;
+  font-size: 0.71rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #ffffff;
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.matched-move-chip .mv-chip-lv {
+  opacity: 0.88;
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.matched-move-chip .mv-chip-meta {
+  opacity: 0.9;
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.learnset-disclosure {
+  margin-block-start: 0.36rem;
+}
+
+.learnset-list-wrap {
+  margin-block-start: 0.28rem;
+  max-block-size: 240px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-inline-end: 2px;
+}
+
+.learnset-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.learnset-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.26rem;
+  padding: 0.18rem 0.34rem;
+  border-radius: var(--radius-xs);
+  border: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+  background: color-mix(in oklab, var(--surface) 78%, transparent);
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+.learnset-item.is-hit {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent-soft) 72%, var(--surface));
+}
+
+.ls-lv {
+  min-inline-size: 2.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-size: 0.69rem;
+}
+
+.ls-type {
+  font-size: 0.65rem;
+  padding: 0.04rem 0.32rem;
+}
+
+.ls-name {
+  font-weight: 700;
+  color: var(--text);
+}
+
+.ls-meta {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: auto;
+}
+
+.mv-phys,
+.mv-spec {
+  font-weight: 700;
+}
+
+.mv-phys {
+  color: var(--mv-phys);
+}
+
+.mv-spec {
+  color: var(--mv-spec);
+}
+
+.learnset-empty {
+  font-size: 0.72rem;
+  color: var(--muted);
+  padding: 0.2rem 0;
+}
+
+@media (max-width: 720px) {
+  .mf-move-wrap {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+  }
+
+  .pokedex-filter-form .mf-move-input,
+  .mf-move-input {
+    min-block-size: 38px;
+    font-size: 1rem;
+  }
+
+  .pokedex-filter-form .mf-rule-row select,
+  .mf-rule-row select {
+    flex: 1 1 calc(33.33% - 0.3rem);
+    min-inline-size: 6.2rem;
+    max-inline-size: none;
+    min-block-size: 38px;
+    font-size: 0.88rem;
+  }
+
+  .mf-power-pair {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+  }
+
+  .mf-power-pair input {
+    flex: 1 1 0;
+    inline-size: 0;
+    min-inline-size: 0;
+    min-block-size: 38px;
+    font-size: 1rem;
+  }
+
+  .mf-ac-popover {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: min(220px, 42dvh);
+  }
+
+  .mf-ac-item {
+    min-block-size: 38px;
+    flex-wrap: wrap;
+  }
+
+  .ls-meta {
+    margin-inline-start: 0;
+  }
+}

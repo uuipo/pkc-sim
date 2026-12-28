@@ -1,0 +1,346 @@
+/* 桌面紧凑排版补充 + 平板（768–1239px）与手机端（<768px）响应式交互样式 */
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+.mode-desc,
+.muted-note,
+.custom-roster-sub,
+.custom-import-hint {
+  text-wrap: pretty;
+}
+
+/* 桌面端默认隐藏手机端专属条件折叠摘要条 */
+.mobile-config-summary {
+  display: none;
+}
+
+/* 粗指针设备（触屏）最小点击热区保障 */
+@media (pointer: coarse) {
+  .mode-tablist [role="tab"],
+  .sub-mode-tablist [role="tab"],
+  .stage-view-tab,
+  .tier-compact-tab,
+  .global-box-btn,
+  .mobile-config-summary,
+  .custom-add-slot-card,
+  .btn-block {
+    min-block-size: 44px;
+  }
+
+  .field-group select,
+  .field-group input[type="number"],
+  .field-group input[type="text"],
+  .seg-option,
+  .filter-chip,
+  .switch-item,
+  .ugp-subview-btn,
+  .ugp-bay-field select {
+    min-block-size: 44px;
+  }
+
+  .site-announcement-toggle,
+  .ugp-ignore-toggle,
+  .custom-slot-tune-btn,
+  .custom-slot-del-btn {
+    min-block-size: 36px;
+    padding-inline: 0.56rem;
+  }
+}
+
+/* 平板端（768px–1239px）：保持双栏工作区，避免过早折叠为单列长滚动 */
+@media (min-width: 768px) and (max-width: 1239px) {
+  .workspace-grid {
+    grid-template-columns: minmax(292px, 328px) minmax(0, 1fr);
+    gap: 0.68rem;
+    padding: 0.58rem 0.72rem;
+  }
+
+  .custom-shiny-region-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 手机端（< 768px）：释放顶部垂直空间、Tab 1/3 自动折叠摘要条、Tab 2 三段分区与固定底栏 */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 允许顶部提示条与站点标题随页面自然滚出，仅保留模式栏吸顶 */
+  .site-header-sticky {
+    display: contents;
+  }
+
+  .top-bar {
+    position: relative;
+    inset-block-start: auto;
+    z-index: 45;
+    padding: 0.42rem max(0.65rem, env(safe-area-inset-right, 0px)) 0.38rem max(0.65rem, env(safe-area-inset-left, 0px));
+    gap: 0.4rem;
+    backdrop-filter: none;
+  }
+
+  .top-bar-brand {
+    gap: 0.38rem;
+    min-inline-size: 0;
+    flex: 1 1 auto;
+  }
+
+  .site-title {
+    font-size: 0.92rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .version-pill {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.42rem;
+  }
+
+  .type-chart-btn {
+    font-size: 0.68rem;
+    padding: 0.1rem 0.46rem;
+    gap: 0.24rem;
+  }
+
+  .custom-nav {
+    padding: 0.16rem;
+    gap: 0.16rem;
+  }
+
+  .custom-nav a {
+    padding: 0.24rem 0.52rem;
+    font-size: 0.76rem;
+  }
+
+  .tabs-bar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 25;
+    box-shadow: var(--shadow-xs);
+  }
+
+  .mode-tablist {
+    padding-inline: max(0.5rem, env(safe-area-inset-left, 0px)) max(0.5rem, env(safe-area-inset-right, 0px));
+    gap: 0.12rem;
+  }
+
+  .mode-tablist [role="tab"] {
+    padding: 0.48rem 0.62rem;
+    font-size: 0.82rem;
+  }
+
+  .sub-mode-tablist {
+    padding: 0.24rem max(0.5rem, env(safe-area-inset-right, 0px)) 0.28rem max(0.5rem, env(safe-area-inset-left, 0px));
+  }
+
+  .top-bar-end {
+    gap: 0.35rem;
+  }
+
+  .global-box-btn {
+    min-block-size: 34px;
+    padding: 0.22rem 0.56rem;
+    font-size: 0.74rem;
+  }
+
+  .workspace-grid {
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
+    padding: 0.55rem max(0.55rem, env(safe-area-inset-right, 0px)) calc(0.95rem + env(safe-area-inset-bottom, 0px)) max(0.55rem, env(safe-area-inset-left, 0px));
+  }
+
+  .control-pane {
+    position: static;
+    max-block-size: none;
+    overflow: visible;
+  }
+
+  /* 全站手机端计算后统一自动折叠参数栏，显示「当前关卡摘要 · 修改条件」顶条 */
+  .mobile-config-summary:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    inline-size: 100%;
+    min-block-size: 44px;
+    padding: 0.45rem 0.72rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-align: start;
+    box-shadow: var(--shadow-xs);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-config-summary-text {
+    min-inline-size: 0;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.32;
+  }
+
+  .mobile-config-summary-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .control-pane.is-mobile-collapsed > .pane-card {
+    display: none;
+  }
+
+  .stage-workspace-hdr {
+    padding: 0.58rem 0.68rem;
+  }
+
+  .stage-view-switcher-wrap,
+  .stage-view-switcher {
+    inline-size: 100%;
+  }
+
+  .stage-view-switcher {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stage-view-tab {
+    min-block-size: 44px;
+    padding: 0.3rem 0.38rem;
+    font-size: 0.76rem;
+    flex-wrap: wrap;
+    gap: 0.24rem;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .custom-roster-list.custom-slot-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .custom-slot-tune-btn,
+  .custom-slot-del-btn {
+    min-block-size: 36px;
+    padding-inline: 0.52rem;
+  }
+
+  .global-box-dialog {
+    width: 100vw;
+    max-width: 100vw;
+  }
+
+  .custom-shiny-region-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.32rem;
+  }
+
+  .taste-choice-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pc-grid {
+    grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+    gap: 0.44rem;
+  }
+
+  .pc-search-input {
+    flex: 1 1 100%;
+    min-block-size: 38px;
+    font-size: 1rem;
+  }
+
+  .pc-filter-bar select {
+    flex: 1 1 calc(50% - 0.25rem);
+    max-inline-size: none;
+    min-block-size: 38px;
+    font-size: 0.9rem;
+  }
+
+  .pc-grid.is-picker-grid {
+    grid-template-columns: repeat(auto-fill, minmax(144px, 1fr));
+  }
+
+  .mf-move-wrap {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+  }
+
+  .mf-move-input {
+    min-block-size: 38px;
+    font-size: 1rem;
+  }
+
+  .mf-rule-row select {
+    flex: 1 1 calc(33.33% - 0.3rem);
+    min-inline-size: 6.2rem;
+    max-inline-size: none;
+    min-block-size: 38px;
+    font-size: 0.88rem;
+  }
+
+  .mf-power-pair {
+    flex: 1 1 100%;
+    min-inline-size: 0;
+  }
+
+  .mf-power-pair input {
+    flex: 1 1 0;
+    inline-size: 0;
+    min-inline-size: 0;
+    min-block-size: 38px;
+    font-size: 1rem;
+  }
+
+  .mf-ac-popover {
+    inline-size: 100%;
+    max-inline-size: 100%;
+    max-block-size: min(220px, 42dvh);
+  }
+
+  .mf-ac-item {
+    min-block-size: 38px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 420px) {
+  .site-title {
+    white-space: normal;
+    line-height: 1.25;
+  }
+}
+
+@media (max-width: 345px) {
+  .pc-grid,
+  .pc-grid.is-picker-grid {
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ugp-bays-grid,
+  .ugp-mon-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .mon-grid-compact {
+    grid-template-columns: 1fr;
+  }
+}
