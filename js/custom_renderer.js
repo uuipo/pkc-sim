@@ -350,6 +350,10 @@ export function renderCustomSidebarHtml(
       <span>允许提升等阶</span>
     </label>
     ${loanToggleHtml}
+    <label class="filter-chip custom-sidebar-autorun" title="勾选：打开/刷新页面（带 #s= 状态链接）时自动开始计算；不勾（默认）：进入页面不计算，点「运行」按钮才算（防止每次加载都卡）">
+      <input type="checkbox" data-custom-auto-run-on-load="1" ${customState?.autoRunOnLoad === true ? "checked" : ""}>
+      <span>进入页面自动计算（关闭 = 手动）</span>
+    </label>
     <details class="rules-fold custom-advanced-experimental"${allowUnequip ? " open" : ""}>
       <summary class="rules-fold-summary">
         <span>高级 / 实验选项</span>

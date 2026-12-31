@@ -43,6 +43,7 @@ import {
   toEngineMonSpec,
   SHINY_DEX_REGIONS,
   TASTE_STAT_KEYS,
+  UG_VALID_START_FLOORS,
   validateCustomRoster,
 } from "./custom_sim.js?v=017d4c3c17";
 import { countBoxAdvancedFilters, renderPickerLineupStripHtml } from "./custom_renderer.js?v=017d4c3c17";
@@ -926,6 +927,64 @@ export function createCustomController({
     }
   }
 
+  // 2027-01-01（油猴 v1.7.0 `## 地下通道` 段）：导入时把地下通道多槽统筹的 槽位主题 / 今日剩余次数 / 最高已解锁出发层 对上游戏
+  //   国服游戏的额外主题 key 与本站数据 key 不同：bones→ossuary（骸骨）、nest→hideout（巢穴）
+  const UG_THEME_KEY_ALIASES = { bones: "ossuary", nest: "hideout" };
+  function applyImportedUnderInfo(underInfo) {
+    if (!state.customState || !underInfo) return null;
+    const ud = state.gameData;
+    const validThemes = new Set((ud?.side_modes?.underground_themes || []).map((t) => t.key).filter(Boolean));
+    const mapThemeKey = (raw) => {
+      const k = String(raw || "").trim().toLowerCase();
+      if (!k) return "";
+      if (!validThemes.size || validThemes.has(k)) return k;
+      const alias = UG_THEME_KEY_ALIASES[k];
+      return alias && validThemes.has(alias) ? alias : "";
+    };
+    const norm = normalizeUgPlannerState(state.customState.ugPlanner, ud);
+    const bays = Array.isArray(underInfo.bays) ? underInfo.bays : [];
+    let baysApplied = 0;
+    for (const b of bays) {
+      const idx = Number(b?.bay);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= norm.bays.length) continue;
+      const key = mapThemeKey(b.theme);
+      if (!key) continue;
+      norm.bays[idx].theme = key;
+      baysApplied++;
+    }
+    // 今日剩余次数 = perDay（PER_DAY + 已购槽位 PER_BOUGHT） - 今日已派出 sent
+    let remainingSet = null;
+    if (Number.isFinite(Number(underInfo.sent))) {
+      const ugCfg = ud?.config?.UNDERGROUND || {};
+      const basePerDay = Number(ugCfg.PER_DAY);
+      if (Number.isFinite(basePerDay) && basePerDay > 0) {
+        const baysCount = Math.max(
+          1,
+          ...bays.map((b) => Number(b?.bay) + 1).filter((n) => Number.isFinite(n) && n > 0)
+        );
+        const baseSlots = Math.max(1, Number(ugCfg.SLOTS) || 1);
+        const bought = Math.max(0, Math.min((ugCfg.PER_BOUGHT || []).length, baysCount - baseSlots));
+        const perDay =
+          basePerDay +
+          (ugCfg.PER_BOUGHT || []).slice(0, bought).reduce((a, n) => a + Number(n || 0), 0);
+        remainingSet = clampInt(perDay - Math.max(0, Number(underInfo.sent) || 0), 1, 10, 8);
+        norm.remainingRuns = remainingSet;
+      }
+    }
+    // 最高已解锁出发层：max(floor ∈ UG_VALID_START_FLOORS 且 floor <= 最高层 best)
+    let maxStartSet = null;
+    const best = Math.floor(Number(underInfo.best) || 0);
+    if (best > 0) {
+      const unlocked = UG_VALID_START_FLOORS.filter((f) => f <= best);
+      if (unlocked.length) {
+        maxStartSet = Math.max(...unlocked);
+        norm.maxStartFloor = maxStartSet;
+      }
+    }
+    state.customState.ugPlanner = normalizeUgPlannerState(norm, ud);
+    return { baysApplied, baysTotal: bays.length, remainingSet, maxStartSet };
+  }
+
   function importBoxMarkdownText(rawText, resultRoot) {
     if (!state.customState) return;
     const dlg = getGlobalBoxDialog();
@@ -954,6 +1013,7 @@ export function createCustomController({
     if (parsed.shinyBonusByRegion) {
       state.customState.allyShinyBonusByRegion = parsed.shinyBonusByRegion;
     }
+    const underSync = applyImportedUnderInfo(parsed.underInfo);
 
     let syncedRosterCount = 0;
     let updatedRosterCount = 0;
@@ -1012,6 +1072,13 @@ export function createCustomController({
     if (parsed.loans?.length) {
       const availLoans = parsed.loans.filter((l) => l.available).length;
       syncedParts.push(`好友借出 ${parsed.loans.length} 只（可借 ${availLoans}）`);
+    }
+    if (underSync) {
+      const ubits = [];
+      if (underSync.baysApplied > 0) ubits.push(`槽位主题 ${underSync.baysApplied}/${underSync.baysTotal}`);
+      if (underSync.remainingSet != null) ubits.push(`今日剩余 ${underSync.remainingSet} 次`);
+      if (underSync.maxStartSet != null) ubits.push(`出发层上限 ${underSync.maxStartSet}`);
+      if (ubits.length) syncedParts.push(`地下通道（${ubits.join(" · ")}）`);
     }
     if (syncedRosterCount > 0) {
       syncedParts.push(
@@ -1182,6 +1249,17 @@ export function createCustomController({
           refreshCustomPanels({ updateRoster: false, updateResult: true });
         }
       }
+      return true;
+    }
+    // 2027-01-01：进入页面是否自动计算（默认关=手动；关掉后带 #s= 的加载/刷新不再自动跑，点「运行」才算）
+    if (target.hasAttribute("data-custom-auto-run-on-load") && state.customState) {
+      state.customState.autoRunOnLoad = Boolean(target.checked);
+      saveCustomSimState(state.customState);
+      setStatus(
+        state.customState.autoRunOnLoad
+          ? "已开启：进入页面自动计算（带 #s= 状态链接加载/刷新后会直接开算）"
+          : "已设为手动：进入页面不再自动计算，点「运行」按钮才计算"
+      );
       return true;
     }
     return false;

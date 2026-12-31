@@ -2334,7 +2334,7 @@ function bindEvents() {
     if (state.pendingOpenBoxModal) {
       state.pendingOpenBoxModal = false;
       customCtrl.openBoxModal();
-    } else if (!isCustomUndergroundPlannerBlocked() && !(isStageBoxViewActive() && state.mode === "tower" && !(state.customState?.importedBox?.length > 0))) {
+    } else if (state.customState?.autoRunOnLoad === true && !isCustomUndergroundPlannerBlocked() && !(isStageBoxViewActive() && state.mode === "tower" && !(state.customState?.importedBox?.length > 0))) {
       handleRunCalculation();
     }
   });
@@ -2678,7 +2678,9 @@ async function initApp() {
         }
       });
     }
+    // 2027-01-01：进入页面自动计算改成开关（默认关=手动；左侧 BOX 设置里「进入页面自动计算」勾上才自动跑）
     if (
+      state.customState?.autoRunOnLoad === true &&
       (hasInitialShareHash || Boolean(decodeShareState(location.hash))) &&
       !customCtrl.isGlobalBoxModalOpen() &&
       !isCustomUndergroundPlannerBlocked() &&

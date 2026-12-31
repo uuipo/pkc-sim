@@ -140,12 +140,18 @@ export const BOX_SORT_OPTIONS = [
 
 export const UG_VALID_START_FLOORS = [1, 25, 50, 75, 100, 150];
 export const DEFAULT_UG_PLANNER_THEMES = ["crystal", "flooded", "ancient", "galleries"];
+// 2027-01-01：记住带 gameData 归一化时见过的主题列表 —— writeCustomSimStateNow 等无 gameData 的持久化路径
+// 之前会退回 6 个基础主题，把 ossuary/hideout 等（骨头/巢穴）主题写回默认值（槽位主题导入后被重置的坑）
+let cachedUgThemeKeys = null;
 
 export function normalizeUgPlannerState(raw, gameData = null) {
   const themeKeys = (gameData?.side_modes?.underground_themes || []).map((t) => t.key).filter(Boolean);
-  const validThemes = new Set(
-    themeKeys.length ? themeKeys : ["flooded", "volcanic", "crystal", "dark", "ancient", "galleries"]
-  );
+  if (themeKeys.length) cachedUgThemeKeys = themeKeys;
+  const fallbackKeys =
+    cachedUgThemeKeys && cachedUgThemeKeys.length
+      ? cachedUgThemeKeys
+      : ["flooded", "volcanic", "crystal", "dark", "ancient", "galleries"];
+  const validThemes = new Set(themeKeys.length ? themeKeys : fallbackKeys);
   const fallbackList = [...validThemes];
   const rawBays = Array.isArray(raw?.bays) ? raw.bays : [];
   const bays = [0, 1, 2, 3].map((idx) => {
@@ -757,6 +763,13 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
   const parsedLoans = [];
   let loansSkipped = 0;
 
+  // 2027-01-01 v1.7.0 油猴新增：`## 地下通道` 段（当前/预告槽位主题 + 今日已派出 + 最高层）→ 预填地下通道多槽统筹
+  let sawUnderSection = false;
+  let underHeaders = null;
+  const parsedUnderBays = [];
+  let parsedUnderSent = null;
+  let parsedUnderBest = 0;
+
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line) continue;
@@ -790,6 +803,10 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
         section = "loans";
         loanHeaders = null;
         sawLoansSection = true;
+      } else if (/^##\s*地下通道/i.test(line)) {
+        section = "under";
+        underHeaders = null;
+        sawUnderSection = true;
       } else {
         section = "";
       }
@@ -801,6 +818,14 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
         const lk = linkMatch[1].trim();
         parsedLinkTo = SHINY_REGION_ALIASES[lk.toLowerCase()] || SHINY_REGION_ALIASES[lk] || "";
       }
+      continue;
+    }
+    if (section === "under" && !line.startsWith("|")) {
+      // 概览行：`今日已派出 3 次 · 最高层 130 · 槽位 4 个`
+      const sentMatch = /今日已派出\s*(\d+)\s*次/.exec(line);
+      if (sentMatch) parsedUnderSent = Number(sentMatch[1]);
+      const bestMatch = /最高层\s*(\d+)/.exec(line);
+      if (bestMatch) parsedUnderBest = Number(bestMatch[1]);
       continue;
     }
     if (!line.startsWith("|")) continue;
@@ -966,6 +991,19 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
         status: lStatusRaw || "可借",
         available: lStatusRaw ? lStatusRaw === "可借" : true,
       });
+    } else if (section === "under") {
+      // `## 地下通道` 表：| 槽位 | 地层主题 | 状态 | 出发层 | 结束时间 |
+      if (!underHeaders && cells.some((c) => c.includes("槽位") || c.includes("地层主题"))) {
+        underHeaders = cells;
+        continue;
+      }
+      const uCol = makeTableColReader(underHeaders, cells);
+      const ubayNum = Number((/\d+/.exec(String(uCol("槽位", 0))) || [])[0]);
+      const utheme = String(uCol("地层主题", 1) || "").trim().toLowerCase();
+      const ustatus = String(uCol("状态", 2) || "").trim();
+      if (Number.isInteger(ubayNum) && ubayNum >= 1 && utheme) {
+        parsedUnderBays.push({ bay: ubayNum - 1, theme: utheme, active: /进行中|当前/.test(ustatus) });
+      }
     }
   }
 
@@ -1000,6 +1038,12 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
 
   const loans = normalizeImportedLoans(parsedLoans);
 
+  // 地下通道（油猴 v1.7.0 新段）：{sent, best, bays:[{bay, theme, active}]}；没这段/全空 → null
+  const underInfo =
+    sawUnderSection && (parsedUnderBays.length || parsedUnderSent !== null || parsedUnderBest > 0)
+      ? { sent: parsedUnderSent, best: parsedUnderBest, bays: parsedUnderBays }
+      : null;
+
   if (!items.length) {
     return {
       items: [],
@@ -1011,6 +1055,7 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
       regionProgress,
       loans,
       loansSkipped,
+      underInfo,
     };
   }
   return {
@@ -1023,6 +1068,7 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
     regionProgress,
     loans,
     loansSkipped,
+    underInfo,
   };
 }
 
@@ -1388,6 +1434,8 @@ export function normalizeCustomState(raw, gameData = null) {
     autoTeamAllowRankUp,
     autoTeamAllowUnequipMega,
     autoTeamSearchMode,
+    // 2027-01-01：进入页面（带 #s= 链接/刷新）是否自动开始计算。默认 false = 手动（点运行按钮才算）
+    autoRunOnLoad: raw?.autoRunOnLoad === true,
     pasteText: typeof raw?.pasteText === "string" ? raw.pasteText : "",
   };
 }
@@ -1435,6 +1483,7 @@ function writeCustomSimStateNow(customState) {
         autoTeamAllowRankUp: Boolean(customState.autoTeamAllowRankUp),
         autoTeamAllowUnequipMega: Boolean(customState.autoTeamAllowUnequipMega),
         autoTeamSearchMode: customState.autoTeamSearchMode === "deep" ? "deep" : "standard",
+        autoRunOnLoad: Boolean(customState.autoRunOnLoad),
         explicitEmpty:
           (customState.roster?.length || 0) === 0 && (customState.importedBox?.length || 0) === 0,
       })

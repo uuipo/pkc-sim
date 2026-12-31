@@ -65,6 +65,17 @@ custom/links.json     可选导航链接（线上为空数组 []）
 - 与既有 `#s=<base64url json>` 分享状态互不影响（`#pbkbox=` 时 `decodeShareState` 返回 null，照常加载）；导入后本站自己会把 hash 换成 `#s=` 状态。
 - 相关函数：`parsePbkBoxHash / base64UrlToBytes / inflateRawBytes / decodePbkBoxPayload`（`js/app.js` 顶部）。
 
+### 地下通道自动对表 + 进入页面手动计算（2027-01-01，配套油猴 v1.7.0）
+
+- 油猴 v1.7.0 导出新增 `## 地下通道` 段（存档 `S.under`：有探险队的槽位用 `slots[].theme`「进行中」，空槽位用 `next[bay]`「下一次」预告；`今日已派出`=`under.sent`（上海日界 `under.day`，不是今天按 0），`最高层`=`under.best`）。
+- 导入（`custom_box.js` `parseUserscriptBoxMarkdown` → `underInfo`；`custom_controller.js` `applyImportedUnderInfo`）时自动对表 `ugPlanner`：
+  - `bays[0..3].theme` ← 表里的主题（国服 key 别名 `bones→ossuary`、`nest→hideout`）；
+  - `remainingRuns`（今日剩余次数）= `PER_DAY + PER_BOUGHT[按槽位数] − sent`（钳 1..10；4 槽 → 12 次/天）；
+  - `maxStartFloor` = `max(floor ∈ [1,25,50,75,100,150] 且 floor ≤ 最高层)`。
+  - 导入提示：`地下通道（槽位主题 4/4 · 今日剩余 9 次 · 出发层上限 100）`。
+- **「进入页面自动计算」改为开关（默认关 = 手动）**：以前带 `#s=` 的加载/刷新/分享链接会在 `initApp` 结束时自动 `handleRunCalculation()`（BOX 视图自动配队 / 多槽统筹直接开算）。现在 `customState.autoRunOnLoad` 默认 `false`：进站/刷新不自动算，点「运行」按钮才算；左侧设置勾选框「进入页面自动计算（关闭 = 手动）」（`data-custom-auto-run-on-load`）可恢复旧行为。`hashchange` 同样受控。
+- 坑：无 gameData 的 `normalizeUgPlannerState`（`writeCustomSimStateNow` 持久化路径）原本只认 6 个基础主题，会把 `ossuary/hideout` 写回默认 → 已加 `cachedUgThemeKeys` 缓存带 gameData 时的主题列表。
+
 ### 地下通道 · 结果卡片「标记已用」单只按钮（2026-12-31）
 
 - 多槽统筹结果里，每只**来自 BOX** 的出战宝可梦卡片右侧多了一个按钮：`标记已用`（点击 → 该 uid 进 `customState.ugExcludedUids`「今日已出战排除」→ 按钮变 `已用 ✓`，再点取消；借出宠物（`loan`）没有该按钮）。
