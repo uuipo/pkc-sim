@@ -2,9 +2,9 @@
  * 逐回合战报记录与爬塔/实时战推进时间轴渲染模块。
  */
 
-import { monImgHtml } from "./sprites.js?v=20270101a";
-import { TYPE_LABELS_ZH } from "./modes.js?v=20270101a";
-import { esc, fmtPct, formatBlocStepLabel, formatDexBadgeCode } from "./utils.js?v=20270101a";
+import { monImgHtml } from "./sprites.js?v=20270101b";
+import { TYPE_LABELS_ZH } from "./modes.js?v=20270101b";
+import { esc, fmtPct, formatBlocStepLabel, formatDexBadgeCode } from "./utils.js?v=20270101b";
 
 const STATUS_ZH = {
   burn: "灼伤",

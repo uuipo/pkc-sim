@@ -3,8 +3,8 @@
  * 保持对外部模块及测试套件的全部公共符号向后兼容。
  */
 
-export { formatDexBadgeCode } from "./utils.js?v=20270101a";
-export { resolveCustomResultModeKey } from "./modes.js?v=20270101a";
+export { formatDexBadgeCode } from "./utils.js?v=20270101b";
+export { resolveCustomResultModeKey } from "./modes.js?v=20270101b";
 
 export {
   BOX_SORT_OPTIONS,
@@ -44,7 +44,7 @@ export {
   resolveMonShinyBonus,
   saveCustomSimState,
   syncRosterWithImportedBox,
-} from "./custom_box.js?v=20270101a";
+} from "./custom_box.js?v=20270101b";
 
 export {
   autoBuildTeamFromBox,
@@ -59,7 +59,7 @@ export {
   summarizeCustomGrowthDiffs,
   toEngineMonSpec,
   validateCustomRoster,
-} from "./custom_engine.js?v=20270101a";
+} from "./custom_engine.js?v=20270101b";
 
 export {
   buildStageIntelItems,
@@ -75,7 +75,7 @@ export {
   renderCustomSimResultHtml,
   renderCustomWorkspaceHtml,
   renderStageWorkspaceHeaderHtml,
-} from "./custom_renderer.js?v=20270101a";
+} from "./custom_renderer.js?v=20270101b";
 
 export {
   MAX_MOVE_RULES,
@@ -116,4 +116,4 @@ export {
   serializeStatRulesParam,
   syncMoveFilterHeaderDom,
   syncStatFilterHeaderDom,
-} from "./mon_filter.js?v=20270101a";
+} from "./mon_filter.js?v=20270101b";

@@ -2,11 +2,11 @@
  * 自定义阵容模拟（Tab 2）侧栏、阵容编辑卡、BOX 网格与结果区 HTML 渲染模块。
  */
 
-import { ALL_TYPES, REGION_LABELS_ZH as MODE_REGION_LABELS_ZH, TASTE_LABELS_ZH, TYPE_LABELS_ZH } from "./modes.js?v=20270101a";
-import { renderStrategyControlHtml } from "./controls_renderer.js?v=20270101a";
-import { monImgHtml } from "./sprites.js?v=20270101a";
-import { renderActiveTierDetailHtml } from "./tier_renderer.js?v=20270101a";
-import { clampInt, compareDexOrder, esc, fmtNum, formatDexBadgeCode, formatDexId } from "./utils.js?v=20270101a";
+import { ALL_TYPES, REGION_LABELS_ZH as MODE_REGION_LABELS_ZH, TASTE_LABELS_ZH, TYPE_LABELS_ZH } from "./modes.js?v=20270101b";
+import { renderStrategyControlHtml } from "./controls_renderer.js?v=20270101b";
+import { monImgHtml } from "./sprites.js?v=20270101b";
+import { renderActiveTierDetailHtml } from "./tier_renderer.js?v=20270101b";
+import { clampInt, compareDexOrder, esc, fmtNum, formatDexBadgeCode, formatDexId } from "./utils.js?v=20270101b";
 import {
   BOX_SORT_OPTIONS,
   FRIEND_LOAN_MODES,
@@ -22,9 +22,9 @@ import {
   normalizeBoxFilter,
   normalizeShinyBonusByRegion,
   normalizeUgPlannerState,
-} from "./custom_box.js?v=20270101a";
-import { resolveCustomModeTeamPlan } from "./custom_engine.js?v=20270101a";
-import { formatUndergroundGeodeBreakdownZh } from "./underground_planner.js?v=20270101a";
+} from "./custom_box.js?v=20270101b";
+import { resolveCustomModeTeamPlan } from "./custom_engine.js?v=20270101b";
+import { formatUndergroundGeodeBreakdownZh } from "./underground_planner.js?v=20270101b";
 import {
   REGION_FILTER_OPTIONS,
   REGION_LABELS_ZH,
@@ -50,7 +50,7 @@ import {
   renderStatFilterControlsHtml,
   renderType2OptionsHtml,
   tokenizeSearchQuery,
-} from "./mon_filter.js?v=20270101a";
+} from "./mon_filter.js?v=20270101b";
 
 const WEATHER_LABELS_ZH = {
   sun: "大晴天",
