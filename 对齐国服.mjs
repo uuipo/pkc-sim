@@ -89,8 +89,13 @@ function overrideDeep(base, over) {
 function applyToGameData(gd, pbk) {
   const stat = { cfgKeys: 0, cfgChanged: 0, learnChanged: 0, moveChanged: 0, moveDiffs: [], missingPokemon: 0 }
   // 1) config：跳过 VERSION（国服 bundle 里 VERSION 是 getter 读 CHANGELOG，取不到真值），其余国服键覆盖
+  //    2027-01-01：跳过 UNDERGROUND —— 国服游戏运行时用 local-start-worker.js 的「expedition update」
+  //    (installExpeditionUpdate / prepareDepth) 把地下通道升级为 1000 层深层系统：depthRules=2 时 floorLimit=1000、
+  //    12 个主题（ancient+fairy，加 lush/industrial/frozen/bones/nest/meteor）、PER_BOUGHT=gains[1,1,0]、
+  //    LOOT 200 档、FOE_RANKS(100/50/0.01)+EXTRA_FIGHTS(250→400, max2) 等 —— 等价于国际服 0.6.35 的 UNDERGROUND 配置
+  //    （国服静态 bundle 里的 300 层旧值只是 patch 前的底）。所以这里保留 0.6.35 的 UNDERGROUND 不覆盖。
   for (const k of Object.keys(pbk.config)) {
-    if (k === 'VERSION') continue
+    if (k === 'VERSION' || k === 'UNDERGROUND') continue
     stat.cfgKeys++
     const before = JSON.stringify(gd.config[k])
     gd.config[k] = overrideDeep(gd.config[k], pbk.config[k])

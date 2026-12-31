@@ -98,6 +98,7 @@ node 对齐国服.mjs
   - `meta.cnAlign` 记录对齐时间与来源 hash
 - **卡洛斯 650–721（晚些补全）**：国服静态 bundle 没有 650+（服务器下发）→ 由 `对齐国服_卡洛斯.mjs` 读 `../pbk_kalos_dump.json`（在 PokeBoom 登录页 Console 导出的 `/api/pokedex?id=<id>&shiny=0` 卡洛斯 123 条详情）→ 解析「能力六维」+「招式表（等级/中文招名）」→ 覆盖 **97 条**的学习表（种族值对比 0 差异；26 条未遇见形态 ??? 无数据保留原 0.6.35）；「进化」招 → 0 级（与 0.6.35 的 `[0, move]` 一致）；中文招名用本地 `moves.name_zh` 反查 key（`死亡之翼`→`oblivion-wing` 归天之翼 特例）。这步之前的备份：`data_backup/0.6.35-4683d5b759-cn-align-nokalos/`。
 - 旧数据备份：`data_backup/0.6.35-4683d5b759-intl/game_data_web.json`（回滚：拷回 `data/` 覆盖即可）。
+- **2027-01-01 修正：`config.UNDERGROUND` 改回国际服 0.6.35 值（1000 层深层系统）** —— 国服游戏运行时由 `local-start-worker.js` 的「expedition update」（`installExpeditionUpdate` / `prepareDepth`）给地下通道打补丁：`floorLimit(depthRules=2)=1000`（`depthRules=1`→500，旧 300）、12 个主题（`ancient` +fairy；加 lush 繁茂/industrial 工业/frozen 冰封/bones 骸骨/nest 巢穴/meteor 陨石）、`PER_BOUGHT=gains[1,1,0]`、LOOT 200 档、`FOE_RANKS(100/50/0.01)`+`EXTRA_FIGHTS(250→400, max 2)`、`START_BONUS` 等 —— 与 0.6.35 的 `UNDERGROUND` 完全一致；国服静态 bundle 里的 `FLOORS:300 / THEMES:6 / PER_BOUGHT:[1,1,2] / LOOT 150 档` 只是 patch 前的旧底（之前「按国服对齐」误用了它，导致模拟站「目标层数上限」被卡 300、主题缺 6 个、`今日剩余` perDay 算成 12 而不是 10）。已回滚 `data/game_data_web.json` 的 `config.UNDERGROUND` 为 `data_backup/0.6.35-4683d5b759-intl/` 的值（`meta.undergroundRestore` 记录），并让 `对齐国服.mjs` 跳过 `UNDERGROUND`。
 - 注意：国际服后续版本（0.6.401）与国服差异：国服**无** 0.6.401 的新键（ARCEUS_FORM_STAT/POWER_IF/MOVE_DATA/BASE_STATS/WHATS_NEW/TYPE_BONUS 等，实测国服 bundle 0 命中）。所以**别跑 `更新数据.mjs`**（它拉的是国际服最新）；等 `对齐国服.mjs` 的抽取结果，或等国服跟进再更新。
 
 ## 更新（线上更新后怎么跟）
