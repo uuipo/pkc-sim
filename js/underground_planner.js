@@ -12,10 +12,10 @@ import {
   hasMegaStoneForMon,
   normalizeUgPlannerState,
   resolveMonShinyBonus,
-} from "./custom_box.js?v=20270101c";
-import { summarizeCustomGrowthDiffs, toEngineMonSpec } from "./custom_engine.js?v=20270101c";
-import { TYPE_LABELS_ZH, resolveEffectiveIsNight } from "./modes.js?v=20270101c";
-import { areMonsTeamApart, clampInt, formatDexBadgeCode } from "./utils.js?v=20270101c";
+} from "./custom_box.js?v=20270101d";
+import { summarizeCustomGrowthDiffs, toEngineMonSpec } from "./custom_engine.js?v=20270101d";
+import { TYPE_LABELS_ZH, resolveEffectiveIsNight } from "./modes.js?v=20270101d";
+import { areMonsTeamApart, clampInt, formatDexBadgeCode } from "./utils.js?v=20270101d";
 
 export const UG_GEM_SHARD_PRICES = [100, 170, 340, 1000, 5000];
 export const UG_RARE_CANDY_SHARD_VALUE = 10;

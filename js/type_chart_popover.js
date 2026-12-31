@@ -2,7 +2,7 @@
  * 顶栏游戏版本号徽标格式化与当前版本「属性克制关系表」悬停浮窗模块。
  */
 
-import { esc } from "./utils.js?v=20270101c";
+import { esc } from "./utils.js?v=20270101d";
 
 // 全站 UI 统一的 18 属性展示顺序（对齐官方克制表顺序）
 export const UI_TYPE_ORDER = [

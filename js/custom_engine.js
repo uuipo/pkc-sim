@@ -9,9 +9,9 @@ import {
   optimizeWorldBoss18,
   resolveEffectiveIsNight,
   simulateWorldBoss18,
-} from "./modes.js?v=20270101c";
-import { parisDateKey } from "./time_env.js?v=20270101c";
-import { areMonsTeamApart, clampInt, fmtNum, fmtPct, formatBlocProgress, formatDexBadgeCode } from "./utils.js?v=20270101c";
+} from "./modes.js?v=20270101d";
+import { parisDateKey } from "./time_env.js?v=20270101d";
+import { areMonsTeamApart, clampInt, fmtNum, fmtPct, formatBlocProgress, formatDexBadgeCode } from "./utils.js?v=20270101d";
 import {
   FRIEND_LOAN_MODES,
   ROMAN_RANKS,
@@ -24,7 +24,7 @@ import {
   hasEffectiveDamagingMove,
   hasMegaStoneForMon,
   resolveMonShinyBonus,
-} from "./custom_box.js?v=20270101c";
+} from "./custom_box.js?v=20270101d";
 
 function isDamagingMoveKey(moveKey, gameData) {
   const mv = gameData?.moves?.[moveKey];

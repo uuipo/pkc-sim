@@ -92,7 +92,7 @@ export class EngineWorkerPool {
   }
 
   _spawnSlot() {
-    const workerUrl = new URL("./worker.js?v=20270101c", import.meta.url);
+    const workerUrl = new URL("./worker.js?v=20270101d", import.meta.url);
     const w = new Worker(workerUrl, { type: "module" });
     const slot = {
       worker: w,

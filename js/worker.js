@@ -2,7 +2,7 @@
  * 承载 C++20 WebAssembly 战斗与配队引擎的后台 Worker 线程。
  */
 
-import initPokecatchEngine from "../wasm/pokecatch_engine.js?v=20270101c";
+import initPokecatchEngine from "../wasm/pokecatch_engine.js?v=20270101d";
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -61,7 +61,7 @@ async function ensureInitialized() {
         : await initPokecatchEngine();
       let rawBytes = preloadedGameDataBytes;
       if (!(rawBytes instanceof Uint8Array) || rawBytes.byteLength === 0) {
-        const dataUrl = new URL("../data/game_data_web.json?v=20270101c", import.meta.url);
+        const dataUrl = new URL("../data/game_data_web.json?v=20270101d", import.meta.url);
         const res = await fetch(dataUrl);
         if (!res.ok) {
           throw new Error(`加载 game_data_web.json 失败 (HTTP ${res.status})`);

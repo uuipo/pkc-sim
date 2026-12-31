@@ -333,7 +333,7 @@ function normalizeNavHref(rawHref) {
 
 export async function loadOptionalCustomNav(
   navId = "custom-nav",
-  jsonPath = new URL("../custom/links.json?v=20270101c", import.meta.url)
+  jsonPath = new URL("../custom/links.json?v=20270101d", import.meta.url)
 ) {
   const nav = document.getElementById(navId);
   if (!nav) return;

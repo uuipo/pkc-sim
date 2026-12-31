@@ -2,7 +2,7 @@
  * 自定义模拟数据模型、油猴 Markdown BOX 解析、地区异色图鉴加成与本地持久化模块。
  */
 
-import { ALL_TYPES } from "./modes.js?v=20270101c";
+import { ALL_TYPES } from "./modes.js?v=20270101d";
 import {
   VALID_RARITY_FILTER_KEYS,
   VALID_REGION_FILTER_KEYS,
@@ -11,8 +11,8 @@ import {
   normalizeMoveRules,
   normalizeStatRules,
   normalizeTypePair,
-} from "./mon_filter.js?v=20270101c";
-import { clampInt } from "./utils.js?v=20270101c";
+} from "./mon_filter.js?v=20270101d";
+import { clampInt } from "./utils.js?v=20270101d";
 
 export const CUSTOM_STORAGE_KEY = "pkc_sim_custom_v1";
 export const GREASYFORK_HELPER_URL =
@@ -726,6 +726,7 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
       regionProgress: null,
       loans: [],
       loansSkipped: 0,
+      underUsed: [],
     };
   }
   const lines = String(rawText).replace(/\r\n/g, "\n").split("\n");
@@ -770,6 +771,11 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
   let parsedUnderSent = null;
   let parsedUnderBest = 0;
 
+  // 2027-01-01 v1.7.3 油猴新增：`## 地下通道已用` 段（今日已出发 / 下矿中的自有宝可梦）→ 导入时自动加入 ugExcludedUids
+  let sawUnderUsedSection = false;
+  let underUsedHeaders = null;
+  const parsedUnderUsed = [];
+
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line) continue;
@@ -803,6 +809,10 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
         section = "loans";
         loanHeaders = null;
         sawLoansSection = true;
+      } else if (/^##\s*地下通道已用/i.test(line)) {
+        section = "under_used";
+        underUsedHeaders = null;
+        sawUnderUsedSection = true;
       } else if (/^##\s*地下通道/i.test(line)) {
         section = "under";
         underHeaders = null;
@@ -1004,6 +1014,30 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
       if (Number.isInteger(ubayNum) && ubayNum >= 1 && utheme) {
         parsedUnderBays.push({ bay: ubayNum - 1, theme: utheme, active: /进行中|当前/.test(ustatus) });
       }
+    } else if (section === "under_used") {
+      // `## 地下通道已用` 表：| 编号 | 名称 | 等级 | 等阶 | 异色 | 状态 |（状态：下矿中 / 已下矿）
+      if (!underUsedHeaders && cells.some((c) => c.includes("编号") || c.includes("名称"))) {
+        underUsedHeaders = cells;
+        continue;
+      }
+      const uuCol = makeTableColReader(underUsedHeaders, cells);
+      const uuCode = uuCol("编号", 0);
+      const uuName = uuCol("名称", 1);
+      const uuLv = uuCol("等级", 2);
+      const uuRank = uuCol("等阶", 3);
+      const uuShiny = uuCol("异色", 4);
+      const uuStatus = uuCol("状态", 5);
+      const uuId = resolveSpeciesIdFromCells(uuCode, uuName, gameData, maps);
+      if (!uuId || !gameData.pokemonById.has(uuId)) continue;
+      const uuLvMatch = /\d+/.exec(String(uuLv));
+      const uuLevel = uuLvMatch ? clampInt(Number(uuLvMatch[0]), 1, 100, 100) : 100;
+      parsedUnderUsed.push({
+        id: uuId,
+        level: uuLevel,
+        rank: parseRankValue(uuRank),
+        shiny: /^(是|true|yes|y|1|✨)$/i.test(String(uuShiny).trim()),
+        status: String(uuStatus || "").trim(),
+      });
     }
   }
 
@@ -1044,6 +1078,9 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
       ? { sent: parsedUnderSent, best: parsedUnderBest, bays: parsedUnderBays }
       : null;
 
+  // 地下通道已用（油猴 v1.7.3 新段）：[{id, level, rank, shiny, status}]；没这段 → 空数组
+  const underUsed = sawUnderUsedSection ? parsedUnderUsed : [];
+
   if (!items.length) {
     return {
       items: [],
@@ -1056,6 +1093,7 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
       loans,
       loansSkipped,
       underInfo,
+      underUsed,
     };
   }
   return {
@@ -1069,7 +1107,45 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
     loans,
     loansSkipped,
     underInfo,
+    underUsed,
   };
+}
+
+// 2027-01-01 v1.7.3：`## 地下通道已用` 行 → 匹配 importedBox 个体 uid（导入时自动加入 ugExcludedUids「今日已出战排除」）
+//   匹配优先级：id+异色+等级+等阶（精确）→ 退而 id+异色；每个 BOX 个体只匹配一次
+export function resolveUnderUsedBoxUids(importedBox, underUsedRows) {
+  const box = Array.isArray(importedBox) ? importedBox : [];
+  const rows = Array.isArray(underUsedRows) ? underUsedRows : [];
+  const out = [];
+  const taken = new Set();
+  for (const row of rows) {
+    if (!row) continue;
+    const id = Number(row.id);
+    const shiny = Boolean(row.shiny);
+    const level = Number(row.level);
+    const rank = Number(row.rank);
+    let hit =
+      box.find(
+        (b) =>
+          b &&
+          b.uid &&
+          !taken.has(b.uid) &&
+          Number(b.id) === id &&
+          Boolean(b.shiny) === shiny &&
+          Number(b.level) === level &&
+          Number(b.rank) === rank
+      ) || null;
+    if (!hit) {
+      hit =
+        box.find(
+          (b) => b && b.uid && !taken.has(b.uid) && Number(b.id) === id && Boolean(b.shiny) === shiny
+        ) || null;
+    }
+    if (!hit) continue;
+    taken.add(hit.uid);
+    if (!out.includes(hit.uid)) out.push(hit.uid);
+  }
+  return out;
 }
 
 export function isDefaultPlaceholderRoster(roster) {

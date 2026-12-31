@@ -2,11 +2,11 @@
  * 整地区阵容演进路线与分阶段对局回放渲染模块。
  */
 
-import { monImgHtml } from "./sprites.js?v=20270101c";
-import { TYPE_LABELS_ZH } from "./modes.js?v=20270101c";
-import { renderBattleTraceList } from "./replay_renderer.js?v=20270101c";
-import { resolvePreferredReplayKind } from "./tier_renderer.js?v=20270101c";
-import { esc, formatDexBadgeCode, fmtPct } from "./utils.js?v=20270101c";
+import { monImgHtml } from "./sprites.js?v=20270101d";
+import { TYPE_LABELS_ZH } from "./modes.js?v=20270101d";
+import { renderBattleTraceList } from "./replay_renderer.js?v=20270101d";
+import { resolvePreferredReplayKind } from "./tier_renderer.js?v=20270101d";
+import { esc, formatDexBadgeCode, fmtPct } from "./utils.js?v=20270101d";
 
 function stageChapterLabel(st) {
   if (st.startChapter === st.endChapter || !st.endTitle || st.startTitle === st.endTitle) {

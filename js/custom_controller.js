@@ -35,6 +35,7 @@ import {
   renderCustomWorkspaceHtml,
   renderStageWorkspaceHeaderHtml,
   resolveCustomModeTeamPlan,
+  resolveUnderUsedBoxUids,
   runCustomSimulation,
   saveCustomSimState,
   syncMoveFilterHeaderDom,
@@ -45,13 +46,13 @@ import {
   TASTE_STAT_KEYS,
   UG_VALID_START_FLOORS,
   validateCustomRoster,
-} from "./custom_sim.js?v=20270101c";
-import { countBoxAdvancedFilters, renderPickerLineupStripHtml } from "./custom_renderer.js?v=20270101c";
-import { modeSupportsPublicTiers, resolveCustomResultModeKey, sanitizeModeConfig } from "./modes.js?v=20270101c";
-import { resolvePreferredReplayKind } from "./tier_renderer.js?v=20270101c";
-import { formatTierTeamText } from "./text_export.js?v=20270101c";
-import { planUndergroundBaysWasm } from "./underground_planner.js?v=20270101c";
-import { clampInt, formatDexBadgeCode } from "./utils.js?v=20270101c";
+} from "./custom_sim.js?v=20270101d";
+import { countBoxAdvancedFilters, renderPickerLineupStripHtml } from "./custom_renderer.js?v=20270101d";
+import { modeSupportsPublicTiers, resolveCustomResultModeKey, sanitizeModeConfig } from "./modes.js?v=20270101d";
+import { resolvePreferredReplayKind } from "./tier_renderer.js?v=20270101d";
+import { formatTierTeamText } from "./text_export.js?v=20270101d";
+import { planUndergroundBaysWasm } from "./underground_planner.js?v=20270101d";
+import { clampInt, formatDexBadgeCode } from "./utils.js?v=20270101d";
 
 function updateCustomMonTasteFromRow(mon, rowEl, changedField = "") {
   if (!mon || !rowEl) return;
@@ -1046,6 +1047,19 @@ export function createCustomController({
     state.customState.ugExcludedUids = [
       ...new Set((state.customState.ugExcludedUids || []).map(remapUidToNewBox).filter(Boolean)),
     ];
+    // 2027-01-01 v1.7.3：`## 地下通道已用` → 今日已出发 / 下矿中的 BOX 个体自动加入「今日已出战排除」
+    const underUsedUids = resolveUnderUsedBoxUids(state.customState.importedBox, parsed.underUsed);
+    const underUsedSync = { matched: underUsedUids.length, added: 0 };
+    if (underUsedUids.length) {
+      const usedSet = new Set(state.customState.ugExcludedUids);
+      for (const uid of underUsedUids) {
+        if (!usedSet.has(uid)) {
+          usedSet.add(uid);
+          underUsedSync.added++;
+        }
+      }
+      state.customState.ugExcludedUids = [...usedSet];
+    }
     const remappedTowerBans = {};
     for (const [oldUid, bans] of Object.entries(state.customState.towerBans || {})) {
       const nextUid = remapUidToNewBox(oldUid);
@@ -1079,6 +1093,9 @@ export function createCustomController({
       if (underSync.remainingSet != null) ubits.push(`今日剩余 ${underSync.remainingSet} 次`);
       if (underSync.maxStartSet != null) ubits.push(`出发层上限 ${underSync.maxStartSet}`);
       if (ubits.length) syncedParts.push(`地下通道（${ubits.join(" · ")}）`);
+    }
+    if (underUsedSync.matched > 0) {
+      syncedParts.push(`下矿已用 ${underUsedSync.matched} 只（已自动标为今日已出战）`);
     }
     if (syncedRosterCount > 0) {
       syncedParts.push(

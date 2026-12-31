@@ -2,7 +2,7 @@
  * 宝可梦贴图多源回退映射与离线 SVG 占位图生成模块。
  */
 
-import { esc, formatDexBadgeCode } from "./utils.js?v=20270101c";
+import { esc, formatDexBadgeCode } from "./utils.js?v=20270101d";
 
 const POKEAPI_BASE = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
 const SHOWDOWN_BASE = "https://play.pokemonshowdown.com/sprites";

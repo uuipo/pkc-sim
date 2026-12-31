@@ -2,7 +2,7 @@
  * 纯文本阵容导出格式化模块（单关双档卡片、地区演进单阶段与整地区全路线）。
  */
 
-import { fmtNum, fmtPct, formatBlocProgress, formatDexBadgeCode } from "./utils.js?v=20270101c";
+import { fmtNum, fmtPct, formatBlocProgress, formatDexBadgeCode } from "./utils.js?v=20270101d";
 
 const TASTE_STAT_ZH = {
   atk: "物攻",

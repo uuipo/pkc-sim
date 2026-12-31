@@ -2,9 +2,9 @@
  * Poke'Catch 全图鉴与全地区获取速查前端逻辑。
  */
 
-import { fetchVersionedAsset } from "./asset_cache.js?v=20270101c";
-import { getSpriteChain, installSpriteFallbackHandler, monImgHtml } from "./sprites.js?v=20270101c";
-import { applyVersionBadge, initTypeChartPopover } from "./type_chart_popover.js?v=20270101c";
+import { fetchVersionedAsset } from "./asset_cache.js?v=20270101d";
+import { getSpriteChain, installSpriteFallbackHandler, monImgHtml } from "./sprites.js?v=20270101d";
+import { applyVersionBadge, initTypeChartPopover } from "./type_chart_popover.js?v=20270101d";
 import {
   esc,
   formatDexBadgeCode,
@@ -14,7 +14,7 @@ import {
   installWheelScrollPassthrough,
   loadOptionalCustomNav,
   syncSelectTitles,
-} from "./utils.js?v=20270101c";
+} from "./utils.js?v=20270101d";
 import {
   MAX_MOVE_RULES,
   MAX_STAT_RULES,
@@ -53,7 +53,7 @@ import {
   syncMoveFilterHeaderDom,
   syncStatFilterHeaderDom,
   tokenizeSearchQuery,
-} from "./mon_filter.js?v=20270101c";
+} from "./mon_filter.js?v=20270101d";
 
 const DEFAULT_STATE = {
   q: "",
@@ -1825,7 +1825,7 @@ async function initPokedex() {
   const typeChartCtl = initTypeChartPopover();
 
   try {
-    const res = await fetchVersionedAsset("./data/pokedex_data_web.json?v=20270101c");
+    const res = await fetchVersionedAsset("./data/pokedex_data_web.json?v=20270101d");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const dataset = hydratePokedexDataset(await res.json());
     state.dataset = dataset;

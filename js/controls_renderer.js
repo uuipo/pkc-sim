@@ -2,9 +2,9 @@
  * 左侧面板动态表单控件渲染模块。
  */
 
-import { UG_VALID_START_FLOORS, normalizeUgPlannerState } from "./custom_box.js?v=20270101c";
-import { getRegionStarterLines } from "./reachability.js?v=20270101c";
-import { monImgHtml } from "./sprites.js?v=20270101c";
+import { UG_VALID_START_FLOORS, normalizeUgPlannerState } from "./custom_box.js?v=20270101d";
+import { getRegionStarterLines } from "./reachability.js?v=20270101d";
+import { monImgHtml } from "./sprites.js?v=20270101d";
 import {
   ALL_TYPES,
   CANDY_PROGRESS_OPTIONS,
@@ -16,8 +16,8 @@ import {
   getRaidBossesForType,
   isLegendChromaCapable,
   stripLegendZoneTag,
-} from "./modes.js?v=20270101c";
-import { esc, formatDexBadgeCode, sortByDexOrder } from "./utils.js?v=20270101c";
+} from "./modes.js?v=20270101d";
+import { esc, formatDexBadgeCode, sortByDexOrder } from "./utils.js?v=20270101d";
 
 export const MODE_DESCRIPTIONS = {
   progression: "计算单地区各关键节点阵容演进与对局回放。",
