@@ -3,8 +3,8 @@
  * 供 pokedex.html 与自定义组队/BOX 管理（index.html）共同复用。
  */
 
-import { ALL_TYPES, TYPE_LABELS_ZH } from "./modes.js?v=017d4c3c17";
-import { clampInt, esc } from "./utils.js?v=017d4c3c17";
+import { ALL_TYPES, TYPE_LABELS_ZH } from "./modes.js?v=20270101a";
+import { clampInt, esc } from "./utils.js?v=20270101a";
 
 export const MAX_MOVE_RULES = 3;
 export const MAX_STAT_RULES = 3;

@@ -45,13 +45,13 @@ import {
   TASTE_STAT_KEYS,
   UG_VALID_START_FLOORS,
   validateCustomRoster,
-} from "./custom_sim.js?v=017d4c3c17";
-import { countBoxAdvancedFilters, renderPickerLineupStripHtml } from "./custom_renderer.js?v=017d4c3c17";
-import { modeSupportsPublicTiers, resolveCustomResultModeKey, sanitizeModeConfig } from "./modes.js?v=017d4c3c17";
-import { resolvePreferredReplayKind } from "./tier_renderer.js?v=017d4c3c17";
-import { formatTierTeamText } from "./text_export.js?v=017d4c3c17";
-import { planUndergroundBaysWasm } from "./underground_planner.js?v=017d4c3c17";
-import { clampInt, formatDexBadgeCode } from "./utils.js?v=017d4c3c17";
+} from "./custom_sim.js?v=20270101a";
+import { countBoxAdvancedFilters, renderPickerLineupStripHtml } from "./custom_renderer.js?v=20270101a";
+import { modeSupportsPublicTiers, resolveCustomResultModeKey, sanitizeModeConfig } from "./modes.js?v=20270101a";
+import { resolvePreferredReplayKind } from "./tier_renderer.js?v=20270101a";
+import { formatTierTeamText } from "./text_export.js?v=20270101a";
+import { planUndergroundBaysWasm } from "./underground_planner.js?v=20270101a";
+import { clampInt, formatDexBadgeCode } from "./utils.js?v=20270101a";
 
 function updateCustomMonTasteFromRow(mon, rowEl, changedField = "") {
   if (!mon || !rowEl) return;

@@ -2,7 +2,7 @@
  * 游戏实时时钟、本地日历季节、UTC 潮汐与巴黎月相计算辅助模块。
  */
 
-import { fnv1a32, makeParkMiller } from "./utils.js?v=017d4c3c17";
+import { fnv1a32, makeParkMiller } from "./utils.js?v=20270101a";
 
 export const SEASONS = ["spring", "summer", "autumn", "winter"];
 

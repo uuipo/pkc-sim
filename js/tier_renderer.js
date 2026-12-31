@@ -2,11 +2,11 @@
  * 单玩法推荐阵容卡片（入门/零资源档、成型实战档）与战报详情渲染模块。
  */
 
-import { monImgHtml } from "./sprites.js?v=017d4c3c17";
-import { TYPE_LABELS_ZH } from "./modes.js?v=017d4c3c17";
-import { renderBattleTraceList, renderClimbTimeline } from "./replay_renderer.js?v=017d4c3c17";
-import { formatTierPrimaryMetric } from "./text_export.js?v=017d4c3c17";
-import { esc, formatBlocProgress, formatDexBadgeCode, fmtNum, fmtPct } from "./utils.js?v=017d4c3c17";
+import { monImgHtml } from "./sprites.js?v=20270101a";
+import { TYPE_LABELS_ZH } from "./modes.js?v=20270101a";
+import { renderBattleTraceList, renderClimbTimeline } from "./replay_renderer.js?v=20270101a";
+import { formatTierPrimaryMetric } from "./text_export.js?v=20270101a";
+import { esc, formatBlocProgress, formatDexBadgeCode, fmtNum, fmtPct } from "./utils.js?v=20270101a";
 
 function renderMonMiniCard(mon, gameData, originsById) {
   const id = Number(mon.id);

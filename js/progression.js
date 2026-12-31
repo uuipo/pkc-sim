@@ -2,9 +2,9 @@
  * 整地区开荒至解锁下一地区的分阶段阵容演进计算模块。
  */
 
-import { hydrateReachabilityIndex, resolveStandardOrigins } from "./reachability.js?v=017d4c3c17";
-import { REGION_LABELS_ZH } from "./modes.js?v=017d4c3c17";
-import { areMonsTeamApart, COSMETIC_DUP_PAIRS } from "./utils.js?v=017d4c3c17";
+import { hydrateReachabilityIndex, resolveStandardOrigins } from "./reachability.js?v=20270101a";
+import { REGION_LABELS_ZH } from "./modes.js?v=20270101a";
+import { areMonsTeamApart, COSMETIC_DUP_PAIRS } from "./utils.js?v=20270101a";
 
 function xpForNextLevel(lv) {
   const L = Math.max(1, Math.min(99, Number(lv) || 1));

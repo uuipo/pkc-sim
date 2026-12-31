@@ -2,7 +2,7 @@
  * 自定义模拟数据模型、油猴 Markdown BOX 解析、地区异色图鉴加成与本地持久化模块。
  */
 
-import { ALL_TYPES } from "./modes.js?v=017d4c3c17";
+import { ALL_TYPES } from "./modes.js?v=20270101a";
 import {
   VALID_RARITY_FILTER_KEYS,
   VALID_REGION_FILTER_KEYS,
@@ -11,8 +11,8 @@ import {
   normalizeMoveRules,
   normalizeStatRules,
   normalizeTypePair,
-} from "./mon_filter.js?v=017d4c3c17";
-import { clampInt } from "./utils.js?v=017d4c3c17";
+} from "./mon_filter.js?v=20270101a";
+import { clampInt } from "./utils.js?v=20270101a";
 
 export const CUSTOM_STORAGE_KEY = "pkc_sim_custom_v1";
 export const GREASYFORK_HELPER_URL =

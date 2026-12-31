@@ -9,7 +9,7 @@ import {
   currentTowerWeekKey,
   parisDateKey,
   resolveTowerWeekThemes,
-} from "./time_env.js?v=017d4c3c17";
+} from "./time_env.js?v=20270101a";
 
 export function resolveEffectiveIsNight(cfg, legacyBool = false, tsMs = Date.now()) {
   const nm = cfg?.nightMode;
@@ -18,7 +18,7 @@ export function resolveEffectiveIsNight(cfg, legacyBool = false, tsMs = Date.now
   if (legacyBool === true) return true;
   return currentPhase(tsMs) === "night";
 }
-import { hydrateReachabilityIndex } from "./reachability.js?v=017d4c3c17";
+import { hydrateReachabilityIndex } from "./reachability.js?v=20270101a";
 import {
   areMonsTeamApart,
   clampInt,
@@ -28,7 +28,7 @@ import {
   makeParkMiller,
   parseFiniteInt,
   sortByDexOrder,
-} from "./utils.js?v=017d4c3c17";
+} from "./utils.js?v=20270101a";
 
 export const TOP_TABS = [
   { key: "progression", label: "地区开荒演进" },

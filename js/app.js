@@ -2,18 +2,18 @@
  * Poke'Catch 配队推荐与地区演进前端主控制模块。
  */
 
-import { compileWasmResponse, fetchVersionedAsset } from "./asset_cache.js?v=017d4c3c17";
-import { EngineWorkerPool, resolveDaemonWorkerCount } from "./worker_pool.js?v=017d4c3c17";
-import { DEFAULT_SHARE_FILTERS, encodeShareState, decodeShareState } from "./url_state.js?v=017d4c3c17";
-import { installSpriteFallbackHandler } from "./sprites.js?v=017d4c3c17";
-import { applyVersionBadge, initTypeChartPopover } from "./type_chart_popover.js?v=017d4c3c17";
+import { compileWasmResponse, fetchVersionedAsset } from "./asset_cache.js?v=20270101a";
+import { EngineWorkerPool, resolveDaemonWorkerCount } from "./worker_pool.js?v=20270101a";
+import { DEFAULT_SHARE_FILTERS, encodeShareState, decodeShareState } from "./url_state.js?v=20270101a";
+import { installSpriteFallbackHandler } from "./sprites.js?v=20270101a";
+import { applyVersionBadge, initTypeChartPopover } from "./type_chart_popover.js?v=20270101a";
 import {
   PUBLIC_TIER_KEYS,
   buildTierCandidatePool,
   getRegionStarterLines,
   hydrateReachabilityIndex,
   normalizePublicTierKey,
-} from "./reachability.js?v=017d4c3c17";
+} from "./reachability.js?v=20270101a";
 import {
   CANDY_SAFE_MAX_FLOOR,
   CUSTOM_BOX_MODE_KEY,
@@ -30,13 +30,13 @@ import {
   resolveModeContext,
   resolveModeSupportsSpeedFarm,
   sanitizeModeConfig,
-} from "./modes.js?v=017d4c3c17";
+} from "./modes.js?v=20270101a";
 import {
   currentBlocBossId,
   fetchTodayCandyDayFile,
   parisDateKey,
   readCachedCandyDayFile,
-} from "./time_env.js?v=017d4c3c17";
+} from "./time_env.js?v=20270101a";
 import {
   closeOpenMoveAutocompletes,
   compareBanOptimizationGain,
@@ -48,31 +48,31 @@ import {
   runCustomSimulation,
   saveCustomSimState,
   validateCustomRoster,
-} from "./custom_sim.js?v=017d4c3c17";
-import { createCustomController } from "./custom_controller.js?v=017d4c3c17";
+} from "./custom_sim.js?v=20270101a";
+import { createCustomController } from "./custom_controller.js?v=20270101a";
 import {
   CUSTOM_MODE_DESCRIPTIONS,
   MODE_DESCRIPTIONS,
   renderDynamicModeControls,
   renderStrategyControlHtml,
-} from "./controls_renderer.js?v=017d4c3c17";
-import { runRegionProgression } from "./progression.js?v=017d4c3c17";
+} from "./controls_renderer.js?v=20270101a";
+import { runRegionProgression } from "./progression.js?v=20270101a";
 import {
   renderActiveTierDetailHtml,
   renderTierCompactSwitcherHtml,
   renderTierDeckHtml,
   renderTierReplayBoxHtml,
   resolvePreferredReplayKind,
-} from "./tier_renderer.js?v=017d4c3c17";
+} from "./tier_renderer.js?v=20270101a";
 import {
   renderProgressionPlanHtml,
   renderStageInlineReplayHtml,
-} from "./progression_renderer.js?v=017d4c3c17";
+} from "./progression_renderer.js?v=20270101a";
 import {
   formatProgressionFullText,
   formatProgressionStageText,
   formatTierTeamText,
-} from "./text_export.js?v=017d4c3c17";
+} from "./text_export.js?v=20270101a";
 import {
   bindTabKeyboardNav,
   copyTextToClipboard,
@@ -86,7 +86,7 @@ import {
   loadOptionalCustomNav,
   scrollElementNearest,
   syncSelectTitles,
-} from "./utils.js?v=017d4c3c17";
+} from "./utils.js?v=20270101a";
 
 const PROG_SEARCH_DEPTH_STORAGE_KEY = "pokecatch_prog_search_depth_v1";
 
@@ -2346,7 +2346,7 @@ function startEngineWarmup() {
   }
   if (!state.engineWarmupPromise) {
     const p = (async () => {
-      const wasmModule = await compileWasmResponse("./wasm/pokecatch_engine.wasm?v=017d4c3c17", {
+      const wasmModule = await compileWasmResponse("./wasm/pokecatch_engine.wasm?v=20270101a", {
         fetchInit: { priority: "low" },
       }).catch(() => null);
       if (wasmModule && state.workerPool) {
@@ -2477,7 +2477,7 @@ async function initWorkerDaemonMode() {
   const lastEl = document.getElementById("daemon-last");
 
   try {
-    const gdRes = await fetchVersionedAsset("./data/game_data_web.json?v=017d4c3c17");
+    const gdRes = await fetchVersionedAsset("./data/game_data_web.json?v=20270101a");
     if (!gdRes.ok) {
       throw new Error("加载静态游戏数据失败");
     }
@@ -2489,7 +2489,7 @@ async function initWorkerDaemonMode() {
 
     state.workerPool = new EngineWorkerPool(workerTarget, { gameDataBytes });
     state.engineWarmupPromise = (async () => {
-      const wasmModule = await compileWasmResponse("./wasm/pokecatch_engine.wasm?v=017d4c3c17").catch(() => null);
+      const wasmModule = await compileWasmResponse("./wasm/pokecatch_engine.wasm?v=20270101a").catch(() => null);
       if (wasmModule && state.workerPool) {
         state.workerPool.setWasmModule(wasmModule);
       }
@@ -2560,8 +2560,8 @@ async function initApp() {
     const typeChartCtl = initTypeChartPopover();
 
     const [gdRes, riRes] = await Promise.all([
-      fetchVersionedAsset("./data/game_data_web.json?v=017d4c3c17"),
-      fetchVersionedAsset("./data/reachability_battles.json?v=017d4c3c17"),
+      fetchVersionedAsset("./data/game_data_web.json?v=20270101a"),
+      fetchVersionedAsset("./data/reachability_battles.json?v=20270101a"),
     ]);
     if (!gdRes.ok || !riRes.ok) {
       throw new Error("加载静态游戏数据失败");
