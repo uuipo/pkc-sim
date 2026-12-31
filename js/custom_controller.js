@@ -45,13 +45,13 @@ import {
   TASTE_STAT_KEYS,
   UG_VALID_START_FLOORS,
   validateCustomRoster,
-} from "./custom_sim.js?v=20270101b";
-import { countBoxAdvancedFilters, renderPickerLineupStripHtml } from "./custom_renderer.js?v=20270101b";
-import { modeSupportsPublicTiers, resolveCustomResultModeKey, sanitizeModeConfig } from "./modes.js?v=20270101b";
-import { resolvePreferredReplayKind } from "./tier_renderer.js?v=20270101b";
-import { formatTierTeamText } from "./text_export.js?v=20270101b";
-import { planUndergroundBaysWasm } from "./underground_planner.js?v=20270101b";
-import { clampInt, formatDexBadgeCode } from "./utils.js?v=20270101b";
+} from "./custom_sim.js?v=20270101c";
+import { countBoxAdvancedFilters, renderPickerLineupStripHtml } from "./custom_renderer.js?v=20270101c";
+import { modeSupportsPublicTiers, resolveCustomResultModeKey, sanitizeModeConfig } from "./modes.js?v=20270101c";
+import { resolvePreferredReplayKind } from "./tier_renderer.js?v=20270101c";
+import { formatTierTeamText } from "./text_export.js?v=20270101c";
+import { planUndergroundBaysWasm } from "./underground_planner.js?v=20270101c";
+import { clampInt, formatDexBadgeCode } from "./utils.js?v=20270101c";
 
 function updateCustomMonTasteFromRow(mon, rowEl, changedField = "") {
   if (!mon || !rowEl) return;

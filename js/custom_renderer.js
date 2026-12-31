@@ -2,11 +2,11 @@
  * 自定义阵容模拟（Tab 2）侧栏、阵容编辑卡、BOX 网格与结果区 HTML 渲染模块。
  */
 
-import { ALL_TYPES, REGION_LABELS_ZH as MODE_REGION_LABELS_ZH, TASTE_LABELS_ZH, TYPE_LABELS_ZH } from "./modes.js?v=20270101b";
-import { renderStrategyControlHtml } from "./controls_renderer.js?v=20270101b";
-import { monImgHtml } from "./sprites.js?v=20270101b";
-import { renderActiveTierDetailHtml } from "./tier_renderer.js?v=20270101b";
-import { clampInt, compareDexOrder, esc, fmtNum, formatDexBadgeCode, formatDexId } from "./utils.js?v=20270101b";
+import { ALL_TYPES, REGION_LABELS_ZH as MODE_REGION_LABELS_ZH, TASTE_LABELS_ZH, TYPE_LABELS_ZH } from "./modes.js?v=20270101c";
+import { renderStrategyControlHtml } from "./controls_renderer.js?v=20270101c";
+import { monImgHtml } from "./sprites.js?v=20270101c";
+import { renderActiveTierDetailHtml } from "./tier_renderer.js?v=20270101c";
+import { clampInt, compareDexOrder, esc, fmtNum, formatDexBadgeCode, formatDexId } from "./utils.js?v=20270101c";
 import {
   BOX_SORT_OPTIONS,
   FRIEND_LOAN_MODES,
@@ -22,9 +22,9 @@ import {
   normalizeBoxFilter,
   normalizeShinyBonusByRegion,
   normalizeUgPlannerState,
-} from "./custom_box.js?v=20270101b";
-import { resolveCustomModeTeamPlan } from "./custom_engine.js?v=20270101b";
-import { formatUndergroundGeodeBreakdownZh } from "./underground_planner.js?v=20270101b";
+} from "./custom_box.js?v=20270101c";
+import { resolveCustomModeTeamPlan } from "./custom_engine.js?v=20270101c";
+import { formatUndergroundGeodeBreakdownZh } from "./underground_planner.js?v=20270101c";
 import {
   REGION_FILTER_OPTIONS,
   REGION_LABELS_ZH,
@@ -50,7 +50,7 @@ import {
   renderStatFilterControlsHtml,
   renderType2OptionsHtml,
   tokenizeSearchQuery,
-} from "./mon_filter.js?v=20270101b";
+} from "./mon_filter.js?v=20270101c";
 
 const WEATHER_LABELS_ZH = {
   sun: "大晴天",
@@ -287,7 +287,7 @@ export function renderStageWorkspaceHeaderHtml({
 
 export function renderCustomSidebarHtml(
   customState,
-  _gameData = null,
+  gameData = null,
   strategyMeta = null,
   options = {}
 ) {
@@ -310,6 +310,31 @@ export function renderCustomSidebarHtml(
   const shinySummary = formatShinyBonusSummary(customState);
   const allowUnequip = Boolean(customState?.autoTeamAllowUnequipMega);
   const searchMode = customState?.autoTeamSearchMode === "deep" ? "deep" : "standard";
+  // 2027-01-01：好友借出名单（含状态：可借 / 今日已用（到巴黎 00:00 重置=借冷却） / 挖矿中（在 under 槽位队伍里） / 地区未通关）
+  //   —— 只有「可借」的会参与自动配队 / 多槽统筹（导入时 available = status === "可借"）
+  const loanListHtml =
+    loanCount > 0
+      ? (() => {
+          const loans = (customState.importedLoans || [])
+            .slice()
+            .sort(
+              (a, b) =>
+                Number(b.available !== false) - Number(a.available !== false) ||
+                (Number(b.bonus) || 0) - (Number(a.bonus) || 0)
+            );
+          const rows = loans
+            .map((l) => {
+              const sp = gameData?.pokemonById?.get(Number(l.id));
+              const code = formatDexBadgeCode(sp || l.id, gameData);
+              const nm = sp?.name_zh || sp?.name || String(l.id);
+              const pct = Math.round((Number(l.bonus) || 0) * 100);
+              const st = l.status || (l.available !== false ? "可借" : "不可借");
+              return `<div class="loan-row${l.available !== false ? "" : " is-unavailable"}"><span class="loan-row-name">${esc(code)} ${esc(nm)}${l.shiny ? " ✨" : ""}</span><span class="loan-row-meta">${esc(l.owner || "好友")}${l.tier ? `（${esc(l.tier)}）` : ""} +${pct}%</span><span class="loan-row-status">${esc(st)}</span></div>`;
+            })
+            .join("");
+          return `<details class="rules-fold custom-sidebar-loan-list"><summary class="rules-fold-summary"><span>好友借出名单（可借 ${availLoanCount} / 共 ${loanCount}）</span></summary><div class="loan-list">${rows}</div></details>`;
+        })()
+      : "";
   const strategyHtml = isUgPlanner
     ? ""
     : renderStrategyControlHtml({
@@ -354,6 +379,7 @@ export function renderCustomSidebarHtml(
       <input type="checkbox" data-custom-auto-run-on-load="1" ${customState?.autoRunOnLoad === true ? "checked" : ""}>
       <span>进入页面自动计算（关闭 = 手动）</span>
     </label>
+    ${loanListHtml}
     <details class="rules-fold custom-advanced-experimental"${allowUnequip ? " open" : ""}>
       <summary class="rules-fold-summary">
         <span>高级 / 实验选项</span>
