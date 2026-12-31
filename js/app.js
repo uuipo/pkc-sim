@@ -453,6 +453,44 @@ function clearProgElapsedTimer() {
   }
 }
 
+// —— PokeBoom 油猴脚本「一键同步」：URL hash #pbkbox=<ver>.<base64url(payload)> —
+//   ver=1 → payload = deflate-raw(utf8 练度信息 Markdown)；ver=0 → payload = 原文 utf8（老浏览器无 CompressionStream 时的兜底）。
+//   hash 不会发给服务器；解析完由 initApp 用 history.replaceState 清掉。
+function parsePbkBoxHash(hash) {
+  const m = /(?:^#|&)pbkbox=([A-Za-z0-9_.-]+)/.exec(String(hash || ""));
+  return m ? m[1] : "";
+}
+function base64UrlToBytes(b64url) {
+  const norm = String(b64url).replace(/-/g, "+").replace(/_/g, "/");
+  const pad = norm.length % 4 ? "=".repeat(4 - (norm.length % 4)) : "";
+  const bin = atob(norm + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function inflateRawBytes(bytes) {
+  if (typeof DecompressionStream === "function") {
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    return new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  throw new Error("当前浏览器不支持 DecompressionStream（deflate-raw）");
+}
+async function decodePbkBoxPayload(raw) {
+  let payload = String(raw || "");
+  let ver = "1";
+  const dot = payload.indexOf(".");
+  if (dot > 0 && dot <= 2) {
+    ver = payload.slice(0, dot);
+    payload = payload.slice(dot + 1);
+  }
+  const bytes = base64UrlToBytes(payload);
+  let out;
+  if (ver === "1") out = await inflateRawBytes(bytes);
+  else if (ver === "0") out = bytes;
+  else throw new Error("未知的同步数据版本：v" + ver);
+  return new TextDecoder().decode(out);
+}
+
 function applyDecodedHash(hash = location.hash) {
   const baseDefaults = getBaseDefaultModeConfig();
   const decoded = decodeShareState(hash, {
@@ -755,6 +793,7 @@ function renderDynamicControls() {
     (isCustomBattle
       ? renderCustomSidebarHtml(state.customState, state.gameData, getCustomStrategyUiMeta(), {
           isUgPlanner: isCustomUgPlanner,
+          modeKey: state.mode,
         })
       : "") +
     (recMeta
@@ -2514,6 +2553,7 @@ async function initApp() {
     installSelectTitleSync(document);
     installWheelScrollPassthrough(document);
     const hasInitialShareHash = Boolean(decodeShareState(location.hash));
+    const pbkBoxPayload = parsePbkBoxHash(location.hash);
     setBusy(true, "正在加载数据...");
     installSpriteFallbackHandler(document);
     loadOptionalCustomNav();
@@ -2580,6 +2620,20 @@ async function initApp() {
     // JSON 就绪即开放交互，WASM 在后台低优先级流式预热
     setBusy(false, defaultRunButtonText(state.topTab));
     setStatus("数据加载就绪");
+    if (pbkBoxPayload) {
+      // 来自油猴脚本「一键同步」：先清掉 hash（避免刷新重复导入、地址栏不留长串），再解压导入 BOX
+      try {
+        history.replaceState(null, "", location.pathname + location.search);
+      } catch {}
+      try {
+        const md = await decodePbkBoxPayload(pbkBoxPayload);
+        customCtrl.importBoxMarkdownText(md, document);
+        // 导入后切到「玩法配队与模拟」的 BOX 视图，直接看到刚同步的 BOX
+        if (state.topTab !== "stage") switchTopTab("stage");
+      } catch (err) {
+        setStatus("从 PokeBoom 油猴脚本同步 BOX 失败：" + (err?.message || String(err)));
+      }
+    }
     if (state.pendingOpenBoxModal) {
       state.pendingOpenBoxModal = false;
       customCtrl.openBoxModal();

@@ -13,8 +13,10 @@ import {
 import { parisDateKey } from "./time_env.js?v=017d4c3c17";
 import { areMonsTeamApart, clampInt, fmtNum, fmtPct, formatBlocProgress, formatDexBadgeCode } from "./utils.js?v=017d4c3c17";
 import {
+  FRIEND_LOAN_MODES,
   ROMAN_RANKS,
   buildTowerClimbRoster,
+  calcTowerMonSixStatSum,
   createCustomMonEntry,
   formatShinyBonusSummary,
   getLearnableStatusMoves,
@@ -1330,6 +1332,110 @@ export async function autoBuildTeamFromBox({
   }
 
   const boxByUid = new Map(box.map((m) => [m.uid, m]));
+
+  // ---- 好友借出宠物（PokeBoom 2026-12-31）：精英联盟 / 传说精英战 / 传说捕获 / 超级团体战 ----
+  // 游戏规则（league:<region> / zone:<id> 的队伍选择器有「好友借出的」页签）：每支队伍最多借 1 只。
+  // 做法：上方已按 BOX 算出最佳队；这里只尝试「把队里 1 只换成借出池里的 1 只」重新模拟，变好才采用。
+  // 借来的超级形态自带形态，不需要我们自己的超级石；开关 customState.useFriendLoans=false 时不参与。
+  let loanChosen = null;
+  if (
+    !isTowerClimb &&
+    FRIEND_LOAN_MODES.includes(modeKey) &&
+    customState?.useFriendLoans !== false &&
+    Array.isArray(customState?.importedLoans) &&
+    customState.importedLoans.length > 0
+  ) {
+    const loanSpecs = [];
+    for (const ln of customState.importedLoans) {
+      if (!ln || ln.available === false) continue;
+      const lid = Number(ln.id);
+      if (!Number.isInteger(lid) || !gameData.pokemonById.has(lid)) continue;
+      const luid = String(ln.uid || `loan_${lid}`);
+      const loanMon = createCustomMonEntry(lid, {
+        uid: luid,
+        boxUid: luid,
+        level: ln.level,
+        rank: ln.rank,
+        shiny: ln.shiny,
+        taste: ln.taste,
+        ban: [],
+        enabled: true,
+      });
+      loanSpecs.push({
+        spec: { ...toEngineMonSpec(loanMon, customState, gameData, specOpts), uid: luid, source_uid: luid, is_lent: true },
+        boxMon: loanMon,
+        loan: { uid: luid, owner: ln.owner || "", tier: ln.tier || "", bonus: Math.max(0, Number(ln.bonus) || 0) },
+        power: calcTowerMonSixStatSum(loanMon, gameData, shinyBonus),
+      });
+    }
+    if (loanSpecs.length && rawTeam.length) {
+      onProgress?.("正在评估好友借出宠物（每队最多借 1 只）...");
+      const loanScreenRuns = Math.max(20, Math.min(resolvedFinalRuns, 60));
+      const loanScoreTeamSize = modeCtx.mode === "raid" ? 6 : Math.max(1, rawTeam.length);
+      const loanMultiNg = !modeCtx.gauntlet && (modeCtx.battles?.length || 0) > 1;
+      let baseSimScreen = null;
+      try {
+        baseSimScreen = await executeCustomSimCall({
+          team: rawTeam,
+          modeCtx,
+          cfgSnapshot,
+          customState,
+          gameData,
+          workerPool,
+          runs: loanScreenRuns,
+          captureReplay: false,
+        });
+      } catch {
+        baseSimScreen = null;
+      }
+      const baseScore = scoreSimResult(baseSimScreen || sim, isSpeedFarm, loanScoreTeamSize, loanMultiNg);
+      const topLoans = loanSpecs.sort((a, b) => b.power - a.power).slice(0, 6);
+      let best = null;
+      for (const ls of topLoans) {
+        for (let slot = 0; slot < rawTeam.length; slot++) {
+          const trialTeam = rawTeam.slice();
+          trialTeam[slot] = { ...ls.spec };
+          let trialSim = null;
+          try {
+            trialSim = await executeCustomSimCall({
+              team: trialTeam,
+              modeCtx,
+              cfgSnapshot,
+              customState,
+              gameData,
+              workerPool,
+              runs: loanScreenRuns,
+              captureReplay: false,
+            });
+          } catch {
+            continue;
+          }
+          const sc = scoreSimResult(trialSim, isSpeedFarm, loanScoreTeamSize, loanMultiNg);
+          if (!best || sc > best.score) best = { score: sc, team: trialTeam, sim: trialSim, loanSpec: ls };
+        }
+      }
+      if (best && best.score > baseScore + (isSpeedFarm ? 0.05 : 1e-4)) {
+        rawTeam = best.team;
+        loanChosen = best.loanSpec;
+        try {
+          sim = await executeCustomSimCall({
+            team: rawTeam,
+            modeCtx,
+            cfgSnapshot,
+            customState,
+            gameData,
+            workerPool,
+            runs: resolvedFinalRuns,
+            captureReplay: true,
+          });
+        } catch {
+          sim = best.sim;
+        }
+      }
+    }
+  }
+  if (loanChosen) boxByUid.set(loanChosen.loan.uid, loanChosen.boxMon);
+
   if (isTowerClimb) {
     let towerBans = {};
     const growthOverrides = new Map();
@@ -1488,8 +1594,21 @@ export async function autoBuildTeamFromBox({
       ...(src?.reg ? { reg: src.reg } : {}),
       enabled: true,
     });
+    const loanMeta =
+      loanChosen && (tm.source_uid === loanChosen.loan.uid || tm.uid === loanChosen.loan.uid)
+        ? loanChosen.loan
+        : null;
+    if (loanMeta) {
+      entry.isLoan = true;
+      entry.loanOwner = loanMeta.owner;
+      entry.loanTier = loanMeta.tier;
+      entry.loanBonus = loanMeta.bonus;
+    }
     enrichedTeam.push({
       ...tm,
+      ...(loanMeta
+        ? { isLoan: true, loanOwner: loanMeta.owner, loanTier: loanMeta.tier, loanBonus: loanMeta.bonus }
+        : {}),
       level: effLv,
       rank: effRk,
       ...(entry.xp > 0 ? { xp: entry.xp } : {}),

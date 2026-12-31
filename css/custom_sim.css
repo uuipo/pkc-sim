@@ -375,6 +375,15 @@
   flex-shrink: 0;
 }
 
+.badge-loan {
+  background: color-mix(in oklab, var(--accent) 16%, var(--surface));
+  border-color: color-mix(in oklab, var(--accent) 48%, transparent);
+  color: var(--accent);
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .badge-bloc-ban,
 .custom-ban-pill.is-bloc-ban,
 .ban-chip.is-bloc-ban {
@@ -2570,6 +2579,22 @@
   border-color: color-mix(in oklab, var(--gold-solid, #eab308) 55%, var(--border));
 }
 
+.ugp-mon-card.is-ug-used {
+  border-style: dashed;
+}
+
+.ugp-used-btn {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.ugp-used-btn.is-used {
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
 .ugp-mon-sprite {
   flex-shrink: 0;
 }
@@ -2618,6 +2643,11 @@
   font-size: 0.72rem;
   line-height: 1.4;
   color: var(--muted);
+}
+
+.ugp-loan-note {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 @media (forced-colors: active) {

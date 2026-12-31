@@ -947,6 +947,7 @@ export function createCustomController({
     const oldBoxByUid = new Map((state.customState.importedBox || []).map((b) => [b.uid, b]));
 
     state.customState.importedBox = parsed.items;
+    state.customState.importedLoans = Array.isArray(parsed.loans) ? parsed.loans : [];
     state.customState.ownedMegaStones = parsed.ownedMegaStones || null;
     state.customState.ownedPlates = parsed.ownedPlates || null;
     state.customState.regionProgress = parsed.regionProgress || null;
@@ -1008,6 +1009,10 @@ export function createCustomController({
     const syncedParts = [];
     if (parsed.ownedMegaStones?.known) syncedParts.push("超级石");
     if (parsed.shinyBonusByRegion) syncedParts.push("地区异色图鉴加成");
+    if (parsed.loans?.length) {
+      const availLoans = parsed.loans.filter((l) => l.available).length;
+      syncedParts.push(`好友借出 ${parsed.loans.length} 只（可借 ${availLoans}）`);
+    }
     if (syncedRosterCount > 0) {
       syncedParts.push(
         updatedRosterCount > 0
@@ -1016,7 +1021,8 @@ export function createCustomController({
       );
     }
     const syncNote = syncedParts.length ? `（已同步${syncedParts.join("、")}）` : "";
-    state.customImportFeedback = `已导入 ${parsed.items.length} 只宝可梦到我的 BOX${syncNote}${parsed.skipped > 0 ? `（跳过 ${parsed.skipped} 行未匹配条目）` : ""}`;
+    const loanSkipNote = parsed.loansSkipped > 0 ? `（好友借出跳过 ${parsed.loansSkipped} 行未匹配条目）` : "";
+    state.customImportFeedback = `已导入 ${parsed.items.length} 只宝可梦到我的 BOX${syncNote}${parsed.skipped > 0 ? `（跳过 ${parsed.skipped} 行未匹配条目）` : ""}${loanSkipNote}`;
 
     if (isGlobalBoxModalOpen()) {
       const bodyEl = document.getElementById("global-box-dialog-body");
@@ -1121,6 +1127,16 @@ export function createCustomController({
           markCustomResultStale();
           refreshCustomPanels({ updateRoster: isTowerClimb, updateResult: true });
         }
+      }
+      return true;
+    }
+    if (target.hasAttribute("data-custom-use-loans") && state.customState) {
+      state.customState.useFriendLoans = Boolean(target.checked);
+      saveCustomSimState(state.customState);
+      if (state.topTab === "stage") {
+        const isUgPlanner = state.mode === "underground" && state.modeConfig?.ugSubMode === "planner";
+        markCustomResultStale();
+        refreshCustomPanels({ updateRoster: isUgPlanner, updateResult: true });
       }
       return true;
     }
@@ -1627,6 +1643,27 @@ export function createCustomController({
       return true;
     }
 
+    const ugpUsedBtn = target.closest("[data-ugp-toggle-used-uid]");
+    if (ugpUsedBtn && !state.busy && state.customState) {
+      const uid = ugpUsedBtn.getAttribute("data-ugp-toggle-used-uid");
+      if (uid) {
+        const nextSet = new Set(Array.isArray(state.customState.ugExcludedUids) ? state.customState.ugExcludedUids : []);
+        const nowExcluded = !nextSet.has(uid);
+        if (nowExcluded) nextSet.add(uid);
+        else nextSet.delete(uid);
+        state.customState.ugExcludedUids = [...nextSet];
+        saveCustomSimState(state.customState);
+        markCustomResultStale();
+        refreshCustomPanels({ updateBoxList: true, updateRoster: true, updateResult: true });
+        setStatus(
+          nowExcluded
+            ? `已标记为今日已出战（共排除 ${nextSet.size} 只）`
+            : `已取消今日已出战标记（当前排除 ${nextSet.size} 只）`
+        );
+      }
+      return true;
+    }
+
     const ugpLoadSingleBtn = target.closest("[data-ugp-load-single]");
     if (ugpLoadSingleBtn && !state.busy && state.customState) {
       const bayIdx = Number(ugpLoadSingleBtn.getAttribute("data-ugp-load-single"));
@@ -2058,6 +2095,7 @@ export function createCustomController({
     if (target.closest("[data-custom-clear-box]") && !state.busy && state.customState) {
       clearFilterTimers();
       state.customState.importedBox = [];
+      state.customState.importedLoans = [];
       state.customState.ownedMegaStones = null;
       state.customState.ownedPlates = null;
       state.customState.regionProgress = null;

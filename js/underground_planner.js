@@ -664,6 +664,49 @@ export async function planUndergroundBaysWasm({
   const candMeta = [];
   const physPowerMap = new Map();
 
+  // ---- 好友借出宠物（PokeBoom 2026-12-31 上线）----
+  // 游戏规则：地下通道每支队伍最多借 1 只（借入槽位回程 ₽/碎片/道具 ×(1+友谊加成)，晶洞数量不变）；
+  // 同一只借出宠物只能用于 1 个槽（不能同时在两处挖矿）。借出池来自油猴导出的 `## 好友借出`（状态=可借 才参与）。
+  // 借来的超级形态自带形态，不需要我们自己的超级石 → 不走 hasMegaStoneForMon 过滤。
+  const loanCandidates = [];
+  if (customState?.useFriendLoans !== false) {
+    const rawLoans = Array.isArray(customState.importedLoans) ? customState.importedLoans : [];
+    for (const ln of rawLoans) {
+      if (!ln || ln.available === false) continue;
+      const id = Number(ln.id);
+      if (!Number.isInteger(id) || !gameData.pokemonById.has(id)) continue;
+      const loanUid = String(ln.uid || `loan_${loanCandidates.length + 1}_${id}`);
+      const loanMon = createCustomMonEntry(id, {
+        uid: loanUid,
+        boxUid: loanUid,
+        level: ln.level,
+        rank: ln.rank,
+        shiny: ln.shiny,
+        taste: ln.taste,
+        ban: [],
+        enabled: true,
+      });
+      loanCandidates.push({
+        uid: loanUid,
+        boxMon: loanMon,
+        spec: {
+          ...toEngineMonSpec(loanMon, customState, gameData),
+          uid: loanUid,
+          source_uid: loanUid,
+        },
+        loan: {
+          uid: loanUid,
+          owner: ln.owner || "",
+          tier: ln.tier || "",
+          bonus: Math.max(0, Number(ln.bonus) || 0),
+          reg: ln.reg || "",
+        },
+      });
+    }
+  }
+  const loanByUid = new Map(loanCandidates.map((lc) => [lc.uid, lc]));
+  for (const lc of loanCandidates) boxByUid.set(lc.uid, lc.boxMon);
+
   for (let idx = 0; idx < box.length; idx++) {
     const m = box[idx];
     const physUid = String(m.uid || `box_${idx}`);
@@ -1124,10 +1167,166 @@ export async function planUndergroundBaysWasm({
     }
   }
 
+  // ---- 好友借出宠物优化：每槽最多替换 1 只（同一只借出宠物只能用于 1 个槽），加成计入价值 ----
+  const evalLoanAdjustedValue = (ev, bonus) => {
+    if (ev?.expectedLoot) {
+      return computeUndergroundTripValue(ev.expectedLoot, {
+        kalosUnlocked,
+        hasUncollectedPlates,
+        uncollectedEvoSinnohRatio,
+        uncollectedEvoCrossRatio,
+        lootBonus: bonus,
+      });
+    }
+    return Number(ev?.value) || 0;
+  };
+  const pickAdviceEval = (adv) =>
+    adv?.evaluations?.find((e) => e.startFloor === adv.recommendedFloor) || adv?.evaluations?.[0] || null;
+
+  if (loanCandidates.length && plannedEntries.length) {
+    onProgress?.("正在评估好友借出宠物（每槽最多借 1 只，友谊加成计入收益）...");
+    const loanTrialRuns = Math.max(8, Math.min(swapRuns, isDeep ? 14 : 9));
+    const maxLoansPerBay = 8;
+    const loanUsedUids = new Set();
+    const themeMultOf = (sp, themeTypes) => {
+      if (!sp || !Array.isArray(sp.types) || !sp.types.length || !themeTypes.length) return 1;
+      let best = 0;
+      for (const atk of sp.types) {
+        for (const def of themeTypes) {
+          const m = Number(gameData.type_chart?.[atk]?.[def] ?? 1);
+          if (m > best) best = m;
+        }
+      }
+      return best || 1;
+    };
+    for (const entry of plannedEntries) {
+      if (!entry || !Array.isArray(entry.team) || entry.team.length < 3) continue;
+      const bayInfo = entry.bayInfo;
+      const availLoans = loanCandidates.filter((lc) => !loanUsedUids.has(lc.uid));
+      if (!availLoans.length) break;
+      const ranked = availLoans
+        .map((lc) => {
+          const sp = gameData.pokemonById.get(Number(lc.spec.id));
+          const power = calcTowerMonSixStatSum(lc.boxMon, gameData, shinyBonus) || 0;
+          return { lc, score: power * themeMultOf(sp, bayInfo.themeTypes) * (1 + lc.loan.bonus) };
+        })
+        .sort((a, b) => b.score - a.score)
+        .slice(0, maxLoansPerBay)
+        .map((x) => x.lc);
+      const trialObjective = strategy === "max_depth" ? "depth" : "value";
+      const baseAdvice = await evaluateTeamAcrossStartFloorsWasm({
+        team: entry.team,
+        themeTypes: bayInfo.themeTypes,
+        candidateFloors,
+        maxFloor,
+        maxDex,
+        isNight,
+        arceusUnlocked,
+        kalosUnlocked,
+        hasUncollectedPlates,
+        uncollectedEvoSinnohRatio,
+        uncollectedEvoCrossRatio,
+        regionXpMult,
+        allyLevelCap,
+        shinyBonus,
+        runs: loanTrialRuns,
+        seed: seed + bayInfo.bay * 31,
+        objective: trialObjective,
+        workerPool,
+      });
+      const baseEv = pickAdviceEval(baseAdvice);
+      const baseAdjValue = evalLoanAdjustedValue(baseEv, 0);
+      const baseAvgFloor = Number(baseEv?.avgFloor ?? entry.avgFloor ?? 0);
+      const trials = [];
+      for (let slot = 0; slot < entry.team.length; slot++) {
+        for (const lc of ranked) {
+          const team = entry.team.slice();
+          team[slot] = lc.spec;
+          trials.push({ slot, lc, team });
+        }
+      }
+      const trialResults = await Promise.all(
+        trials.map(async (tr) => {
+          const adv = await evaluateTeamAcrossStartFloorsWasm({
+            team: tr.team,
+            themeTypes: bayInfo.themeTypes,
+            candidateFloors,
+            maxFloor,
+            maxDex,
+            isNight,
+            arceusUnlocked,
+            kalosUnlocked,
+            hasUncollectedPlates,
+            uncollectedEvoSinnohRatio,
+            uncollectedEvoCrossRatio,
+            regionXpMult,
+            allyLevelCap,
+            shinyBonus,
+            runs: loanTrialRuns,
+            seed: seed + bayInfo.bay * 31,
+            objective: trialObjective,
+            workerPool,
+          });
+          const ev = pickAdviceEval(adv);
+          return {
+            ...tr,
+            adv,
+            ev,
+            adjValue: evalLoanAdjustedValue(ev, tr.lc.loan.bonus),
+            avgFloor: Number(ev?.avgFloor ?? 0),
+          };
+        })
+      );
+      let best = null;
+      for (const tr of trialResults) {
+        if (!tr.ev) continue;
+        if (!best) {
+          best = tr;
+          continue;
+        }
+        if (strategy === "max_depth") {
+          if (
+            tr.avgFloor > best.avgFloor + 0.05 ||
+            (Math.abs(tr.avgFloor - best.avgFloor) <= 0.05 && tr.adjValue > best.adjValue)
+          ) {
+            best = tr;
+          }
+        } else if (tr.adjValue > best.adjValue) {
+          best = tr;
+        }
+      }
+      if (!best) continue;
+      const worthIt =
+        strategy === "max_depth"
+          ? best.avgFloor > baseAvgFloor + 0.5 ||
+            (best.avgFloor >= baseAvgFloor - 0.05 && best.adjValue > baseAdjValue * 1.005)
+          : best.adjValue > baseAdjValue * 1.005;
+      if (!worthIt) continue;
+      entry.team = best.team;
+      entry.advice = best.adv;
+      entry.value = best.adjValue;
+      entry.avgFloor = best.avgFloor;
+      entry.loanUid = best.lc.uid;
+      entry.loanBonus = best.lc.loan.bonus;
+      entry.loanInfo = best.lc.loan;
+      loanUsedUids.add(best.lc.uid);
+    }
+  }
+
   onProgress?.("正在校验各槽位最佳出发层、变化技禁用与期望战利品...");
   await Promise.all(
     plannedEntries.map(async (entry) => {
       const mapped = mapRawTeamToRosterAndSpecs(entry.team, candMeta, boxByUid, customState, gameData);
+      // 给借出的队员打上标记（渲染时显示「借：好友名 +X%」）
+      for (const rm of mapped.rosterEntries) {
+        const lc = rm.boxUid ? loanByUid.get(rm.boxUid) : null;
+        if (lc) {
+          rm.isLoan = true;
+          rm.loanOwner = lc.loan.owner;
+          rm.loanTier = lc.loan.tier;
+          rm.loanBonus = lc.loan.bonus;
+        }
+      }
       const initFloor = entry.advice?.recommendedFloor || candidateFloors[0] || 1;
       const refined = await refineBayBansAndBuildNotes({
         rosterEntries: mapped.rosterEntries,
@@ -1175,9 +1374,19 @@ export async function planUndergroundBaysWasm({
         finalAdvice?.evaluations?.[0] ||
         null;
       const expectedLoot = pickedEv?.expectedLoot || null;
+      const bayLoanBonus = Math.max(0, Number(entry.loanBonus) || 0);
       const lootSummary = expectedLoot
-        ? summarizeUndergroundExpectedLoot(expectedLoot, { kalosUnlocked, lootBonus: 0 })
+        ? summarizeUndergroundExpectedLoot(expectedLoot, { kalosUnlocked, lootBonus: bayLoanBonus })
         : null;
+      const bayValue = expectedLoot
+        ? computeUndergroundTripValue(expectedLoot, {
+            kalosUnlocked,
+            hasUncollectedPlates,
+            uncollectedEvoSinnohRatio,
+            uncollectedEvoCrossRatio,
+            lootBonus: bayLoanBonus,
+          })
+        : Number(pickedEv?.value ?? finalAdvice?.value ?? entry.value ?? 0);
       const growthSummary = summarizeCustomGrowthDiffs(refined.rosterEntries, gameData);
 
       bayResultsMap.set(entry.bayInfo.bay, {
@@ -1193,13 +1402,15 @@ export async function planUndergroundBaysWasm({
         rosterEntries: refined.rosterEntries,
         advice: finalAdvice,
         recommendedFloor: finalAdvice?.recommendedFloor || initFloor,
-        value: Number(pickedEv?.value ?? finalAdvice?.value ?? entry.value ?? 0),
+        value: bayValue,
         avgFloor: Number(pickedEv?.avgFloor ?? entry.avgFloor ?? 0),
         p20Floor: Number(pickedEv?.p20Floor ?? 0),
         durationMin: Number(pickedEv?.durationMin ?? finalAdvice?.durationMin ?? 0),
         durationText: finalAdvice?.durationText || formatUndergroundDurationZh(pickedEv?.durationMin || 0),
         expectedLoot,
         lootSummary,
+        loan: entry.loanInfo || null,
+        loanBonus: bayLoanBonus,
         banNotes: refined.banNotes,
         growthSummary,
       });

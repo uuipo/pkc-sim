@@ -41,6 +41,52 @@ custom/links.json     可选导航链接（线上为空数组 []）
 - 油猴脚本 `../pokeboom-box-export.user.js` 点「复制BOX练度数据（练度信息 Markdown）」得到 `# 练度信息` 开头的 Markdown（旧书签 `../pokeboom-pcbox-bookmarklet.txt` 也行）。
 - 在本站顶部点「导入 BOX」→ 粘贴该 Markdown →「解析并导入 BOX」→「我的 BOX 配队与微调 / 基于 BOX 自动配队」即可用。
 
+### 好友宠物借出（2026-12-31 新增，配合油猴脚本 v1.4.0 的 `## 好友借出` 段）
+
+- 导入时解析 `## 好友借出` 表格 → `customState.importedLoans`（localStorage `pkc_sim_custom_v1` 持久化）；侧栏显示 `已导入 BOX：N 只 · 好友借出 M 只`；导入提示带 `已同步…、好友借出 M 只（可借 K）`。
+- **开关**：左侧设置里 `使用好友借出宠物（可借 N 只）` 勾选框（`customState.useFriendLoans`，默认开；只在支持的玩法显示）。取消勾选 = 完全不使用借出宠物。`FRIEND_LOAN_MODES = ["underground","league_elite","legend_elite","legend_capture","mega_raid"]`（见 `custom_box.js`）。
+- **游戏内支持借出的玩法**（PokeBoom 前端队伍选择器带「好友借出的」页签的上下文：`under / raid / league / zone`，排除 `zone:493` 阿尔宙斯 与 `zone:wb` 世界首领）→ 对应本站模式：
+  - 地下通道 `under` → **地下通道 · 多槽统筹规划**（每槽 3 人队 ≤1 借；借入槽位收益 ×(1+友谊加成)，只乘碎片/神奇糖果/进化道具，**晶洞数量不变**；同一只借出宠物只能用于 1 个槽）
+  - 联盟 `league:<地区>`（含精英联盟队伍选择器同 key）→ **精英联盟 I–V**（每队 6 只 ≤1 借，无掉落加成）
+  - 传说区域 `zone:<id>` → **传说/游走捕获**、**传说精英战 I–V**（每队 ≤1 借）
+  - 团体战 `raid:<地区>`（2 自家 + 最多 4 借）→ **超级团体战**（本站 6 人队模型，保守按 ≤1 借处理）；**异色团体战**（本站是「自家 2 只 + 路人」小模型）暂不接；**主线章节 / 糖果工厂 / 对战塔 / 世界首领** 不接
+- **通用自动配队**（精英联盟/传说精英战/传说捕获/超级团体战）接入方式：先按 BOX 算出最佳队 → 把「队里 1 只 → 借出池前 6（按强度）」逐个 `executeCustomSimCall` 模拟比较 → **变好才采用** → 用正式 runs 重跑最终模拟 → 名册/结果卡打 `isLoan/loanOwner/loanTier` 标 `借：好友（友谊等级）`。`今日已用`/`地区未通关` 的不参与。
+- 结果标注：地下通道槽位行 `借用 小白（好朋友） 加成 +3%（₽/碎片/道具，晶洞不变）`；宠物卡 `借：小白（好朋友） +3%`；汇总条 `好友借出 N 槽（加成已计入）`；自动配队阵容槽位把「BOX」标签换成 `借：好友（等级）`。
+- 借来的超级形态（`#248-M` 这种）不走「需持有超级石」过滤（`hasMegaStoneForMon` 对 `mon.isLoan` 直接 true；借来就是该形态）。
+- 规则来源：游戏内说明（`每支队伍只能借用 1 只` / `+3% / +6% / +10% / +15%，晶洞数量不变` / 团体战 `最多可借 4 只，和你自己的 2 只一起出战`）+ 数据 `config.FRIENDS.LOOT=[.03,.06,.1,.15]`、`LEVELS=[1,15,40,80]`。
+- 改过的文件：`js/custom_box.js`（`normalizeImportedLoans`、`FRIEND_LOAN_MODES`、`parseUserscriptBoxMarkdown` 好友借出段、`normalizeCustomState`/`writeCustomSimStateNow` 持久化 `importedLoans`+`useFriendLoans`、`hasMegaStoneForMon` isLoan、roster 保留 isLoan）、`js/custom_controller.js`（导入写入 importedLoans、清空 BOX 清借出、反馈文案、`data-custom-use-loans` 开关）、`js/custom_engine.js`（`autoBuildTeamFromBox` 借出替换搜索 + 打标）、`js/underground_planner.js`（借出候选池受 `useFriendLoans` 控制 + 替换优化 + 加成计入）、`js/custom_renderer.js` + `js/app.js`（侧栏开关 + 徽章）、`js/tier_renderer.js`（`renderMonMiniCard` 借出徽章）、`css/custom_sim.css`；`index.html`/`pokedex.html` 删掉「公告 / 配套油猴辅助插件与安装说明」整块。
+
+### 一键同步：油猴 v1.5.0 的 `#pbkbox=` 自动导入
+
+- 油猴弹窗点「⚡ 同步到模拟站（本地 8931 / GitHub Pages）」→ 练度信息 Markdown 经 `deflate-raw` 压缩 + base64url → 打开 `index.html#pbkbox=1.<payload>`（`#` 后不上传服务器）。
+- 本站 `app.js` 的 `initApp()`：开头 `parsePbkBoxHash(location.hash)` 取 payload → `history.replaceState` 清 hash → `decodePbkBoxPayload()` 用 `DecompressionStream('deflate-raw')` 解压（ver=1；ver=0 为未压缩兜底）→ `customCtrl.importBoxMarkdownText(md, document)` 导入 → 若不在 stage 则 `switchTopTab("stage")` 切到「玩法配队与模拟」BOX 视图。
+- 与既有 `#s=<base64url json>` 分享状态互不影响（`#pbkbox=` 时 `decodeShareState` 返回 null，照常加载）；导入后本站自己会把 hash 换成 `#s=` 状态。
+- 相关函数：`parsePbkBoxHash / base64UrlToBytes / inflateRawBytes / decodePbkBoxPayload`（`js/app.js` 顶部）。
+
+### 地下通道 · 结果卡片「标记已用」单只按钮（2026-12-31）
+
+- 多槽统筹结果里，每只**来自 BOX** 的出战宝可梦卡片右侧多了一个按钮：`标记已用`（点击 → 该 uid 进 `customState.ugExcludedUids`「今日已出战排除」→ 按钮变 `已用 ✓`，再点取消；借出宠物（`loan`）没有该按钮）。
+- 走新属性 `data-ugp-toggle-used-uid`，在 `handleResultClick` 里处理（toggle `ugExcludedUids` → `markCustomResultStale()` → `refreshCustomPanels({updateBoxList:true,updateRoster:true,updateResult:true})` → 状态栏提示 `已标记为今日已出戰（共排除 N 只）`）；结果卡片 `is-ug-used` 时虚线边框。与「将本轮规划队伍全部标记已出战」按钮 / 「今日已出战排除」面板是同一个 `ugExcludedUids` 体系。
+
+### 数据：按国服 PokeBoom 对齐（2026-12-31）
+
+`data/game_data_web.json` 原本是**国际服** PokeCatch 0.6.35（ranni 站抽的）。国服 PokeBoom(pokeboom-online.club) 是独立分支、更新滞后（2026-12-31 时点）→ 本目录加了一个「国服对齐」脚本，把国服 bundle 里能抽到的数值覆盖进 0.6.35 底：
+
+```
+cd 配队模拟站
+node 对齐国服.mjs
+```
+
+- 下载 `https://pokeboom-online.club/` → 解析 `/static/<hash>/browser-entry.js` → 抽 `a.CONFIG`（对象字面量）/ `a.POKEDEX`（1–649）/ `a.MOVES`（641）→ 以 `data/game_data_web.json` 为底**深度覆盖**：
+  - config：国服有的键用国服值（22 键实际有变化：SHINY_RATE、TIER_MIN、TIERS、TEAM_APART、SPEEDS、OFFLINE_*、DRAIN、BUDDY_KOS、PENSION、TOWER、CANDY_RUN、DAILY_SPOTS、ELITE、TOWN_EVENT、UNDERGROUND、RAID、CASINOS、SHOP、ONLINE_TRADE）；国服没有的键保留 0.6.35（FRIENDS、SHINY_DEX、MEGA_RAID…）
+  - `learnAll`：1–649 全换成国服 POKEDEX.learn（643 只不同——国际服 0.6.35 已改过学习表）
+  - 招式：按国服覆盖命中/分类（实际只有暗黑洞 `dark-void` 命中 60→50 一变）
+  - **650–721 卡洛斯 / 45 个 gen6 招式 / legend_zones / story / reachability 保留 0.6.35**（国服静态 bundle 只有 1–649，卡洛斯走服务器下发，抽不到）
+  - `meta.cnAlign` 记录对齐时间与来源 hash
+- **卡洛斯 650–721（晚些补全）**：国服静态 bundle 没有 650+（服务器下发）→ 由 `对齐国服_卡洛斯.mjs` 读 `../pbk_kalos_dump.json`（在 PokeBoom 登录页 Console 导出的 `/api/pokedex?id=<id>&shiny=0` 卡洛斯 123 条详情）→ 解析「能力六维」+「招式表（等级/中文招名）」→ 覆盖 **97 条**的学习表（种族值对比 0 差异；26 条未遇见形态 ??? 无数据保留原 0.6.35）；「进化」招 → 0 级（与 0.6.35 的 `[0, move]` 一致）；中文招名用本地 `moves.name_zh` 反查 key（`死亡之翼`→`oblivion-wing` 归天之翼 特例）。这步之前的备份：`data_backup/0.6.35-4683d5b759-cn-align-nokalos/`。
+- 旧数据备份：`data_backup/0.6.35-4683d5b759-intl/game_data_web.json`（回滚：拷回 `data/` 覆盖即可）。
+- 注意：国际服后续版本（0.6.401）与国服差异：国服**无** 0.6.401 的新键（ARCEUS_FORM_STAT/POWER_IF/MOVE_DATA/BASE_STATS/WHATS_NEW/TYPE_BONUS 等，实测国服 bundle 0 命中）。所以**别跑 `更新数据.mjs`**（它拉的是国际服最新）；等 `对齐国服.mjs` 的抽取结果，或等国服跟进再更新。
+
 ## 更新（线上更新后怎么跟）
 
 线上站更新后，**游戏数据**可以跟着更（只换数据、不动代码 = 保留 BOX 功能）：

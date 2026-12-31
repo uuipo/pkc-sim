@@ -9,6 +9,7 @@ import { renderActiveTierDetailHtml } from "./tier_renderer.js?v=017d4c3c17";
 import { clampInt, compareDexOrder, esc, fmtNum, formatDexBadgeCode, formatDexId } from "./utils.js?v=017d4c3c17";
 import {
   BOX_SORT_OPTIONS,
+  FRIEND_LOAN_MODES,
   GREASYFORK_HELPER_URL,
   ROMAN_RANKS,
   SHINY_DEX_REGIONS,
@@ -293,6 +294,19 @@ export function renderCustomSidebarHtml(
   const isUgPlanner = Boolean(options?.isUgPlanner);
   const runs = clampInt(customState?.simRuns ?? 200, 20, 1000, 200);
   const boxCount = Array.isArray(customState?.importedBox) ? customState.importedBox.length : 0;
+  const loanCount = Array.isArray(customState?.importedLoans) ? customState.importedLoans.length : 0;
+  const loanModeSupported = isUgPlanner || FRIEND_LOAN_MODES.includes(String(options?.modeKey || ""));
+  const availLoanCount = Array.isArray(customState?.importedLoans)
+    ? customState.importedLoans.filter((l) => l && l.available !== false).length
+    : 0;
+  const loanToggleHtml =
+    loanModeSupported && availLoanCount > 0
+      ? `
+    <label class="filter-chip custom-sidebar-loans" title="基于 BOX 自动配队 / 地下通道多槽统筹时，是否把好友借出的宠物一起参与（游戏规则：每支队伍最多借 1 只；地下通道借入的槽位回程碎片/道具按友谊等级 +3~15%，晶洞不变）">
+      <input type="checkbox" data-custom-use-loans="1" ${customState?.useFriendLoans !== false ? "checked" : ""}>
+      <span>使用好友借出宠物（可借 ${availLoanCount} 只）</span>
+    </label>`
+      : "";
   const shinySummary = formatShinyBonusSummary(customState);
   const allowUnequip = Boolean(customState?.autoTeamAllowUnequipMega);
   const searchMode = customState?.autoTeamSearchMode === "deep" ? "deep" : "standard";
@@ -335,6 +349,7 @@ export function renderCustomSidebarHtml(
       <input type="checkbox" data-custom-autoteam-rankup="1" ${customState?.autoTeamAllowRankUp ? "checked" : ""}>
       <span>允许提升等阶</span>
     </label>
+    ${loanToggleHtml}
     <details class="rules-fold custom-advanced-experimental"${allowUnequip ? " open" : ""}>
       <summary class="rules-fold-summary">
         <span>高级 / 实验选项</span>
@@ -349,7 +364,7 @@ export function renderCustomSidebarHtml(
     </details>
     <div class="custom-sidebar-box-summary">
       <div class="custom-sidebar-box-info">
-        <span class="custom-sidebar-box-count">${boxCount > 0 ? `已导入 BOX：${boxCount} 只` : "尚未导入 BOX"}</span>
+        <span class="custom-sidebar-box-count">${boxCount > 0 ? `已导入 BOX：${boxCount} 只` : "尚未导入 BOX"}${loanCount > 0 ? ` · 好友借出 ${loanCount} 只` : ""}</span>
         <span class="muted-note">${esc(shinySummary)}</span>
       </div>
       <button type="button" class="btn btn-xs btn-outline" data-custom-goto-box="1">
@@ -1072,13 +1087,17 @@ export function renderCustomBoxGridHtml(customState, modeCtx, gameData, options 
   const stoneNote = stones?.known
     ? ` · 超级石：普通 ${stones.normal.length} / 异色 ${stones.shiny.length}（未持对应超级石）`
     : "";
+  const loans = Array.isArray(customState?.importedLoans) ? customState.importedLoans : [];
+  const loanNote = loans.length
+    ? ` · 好友借出：${loans.length} 只（可借 ${loans.filter((l) => l.available).length}）`
+    : "";
 
   return `
     <section class="pane-card pc-box-section" aria-labelledby="pc-box-heading">
       <header class="pc-box-hdr">
         <div>
           <h3 id="pc-box-heading" class="pane-heading">已导入 BOX（共 ${box.length} 只）</h3>
-          <p class="custom-roster-sub">单击卡片可预选/移出当前出战阵容，或切至目标玩法一键基于 BOX 自动配队${esc(stoneNote)}。</p>
+          <p class="custom-roster-sub">单击卡片可预选/移出当前出战阵容，或切至目标玩法一键基于 BOX 自动配队${esc(stoneNote)}${esc(loanNote)}。</p>
         </div>
         <div class="pc-box-auto-bar">
           <button type="button" class="btn btn-sm btn-primary" data-custom-goto-battle="1">返回配队工作台</button>
@@ -1215,7 +1234,13 @@ function renderCustomMonRowHtml(mon, idx, totalLen, modeCtx, gameData, plan, exp
             <span class="custom-slot-topline">
               <span class="badge ${isFielded ? "badge-eff" : ""}">${esc(posShort)}</span>
               <span class="custom-slot-title"><span class="mon-dex-code">${esc(code)}</span> ${esc(monName)}</span>
-              ${mon.boxUid ? `<span class="custom-species-src-tag is-box">BOX</span>` : ""}
+              ${
+                mon.isLoan
+                  ? `<span class="badge badge-loan" title="好友借出的宠物（每支队伍最多借 1 只）">借：${esc(mon.loanOwner || "好友")}${mon.loanTier ? `（${esc(mon.loanTier)}）` : ""}</span>`
+                  : mon.boxUid
+                    ? `<span class="custom-species-src-tag is-box">BOX</span>`
+                    : ""
+              }
             </span>
             <span class="custom-slot-subline">
               ${metaTokens
@@ -1688,6 +1713,9 @@ function renderUndergroundPlannerResultHtml({ simBundle, gameData, isStale = fal
     : "";
 
   const excludedSet = new Set(Array.isArray(customState?.ugExcludedUids) ? customState.ugExcludedUids : []);
+  const boxUidSet = new Set(
+    (Array.isArray(customState?.importedBox) ? customState.importedBox : []).map((m) => m && m.uid).filter(Boolean)
+  );
   const plannedUids = [];
   for (const b of ugPlan.bays || []) {
     if (b.status !== "planned") continue;
@@ -1699,6 +1727,7 @@ function renderUndergroundPlannerResultHtml({ simBundle, gameData, isStale = fal
   const allAlreadyMarked = plannedUids.length > 0 && unmarkedCount === 0;
   const stratLabel = ugPlan.strategy === "max_depth" ? "极限冲层" : "总收益优先";
   const depthLabel = ugPlan.searchMode === "deep" ? "深度搜索" : "标准搜索";
+  const loanBayCount = (ugPlan.bays || []).filter((b) => b.status === "planned" && b.loan).length;
 
   const baysHtml = (ugPlan.bays || [])
     .map((b) => {
@@ -1741,6 +1770,12 @@ function renderUndergroundPlannerResultHtml({ simBundle, gameData, isStale = fal
             gParts.push(`${origRk > 0 ? `${ROMAN_RANKS[origRk]}阶` : "0阶"}→${ROMAN_RANKS[rm.rank]}阶`);
           }
           const badges = [];
+          if (rm.isLoan) {
+            const loanPct = Math.round((Number(rm.loanBonus) || 0) * 100);
+            badges.push(
+              `<span class="badge badge-loan" title="好友借出的宠物：每支队伍最多借 1 只；回程 ₽/碎片/道具 +${loanPct}%，晶洞数量不变">借：${esc(rm.loanOwner || "好友")}${rm.loanTier ? `（${esc(rm.loanTier)}）` : ""}${loanPct > 0 ? ` +${loanPct}%` : ""}</span>`
+            );
+          }
           if (Number(rm.unequipFromMegaId) > 0) {
             badges.push(`<span class="badge badge-unequip">需卸超级石</span>`);
           }
@@ -1755,14 +1790,21 @@ function renderUndergroundPlannerResultHtml({ simBundle, gameData, isStale = fal
               badges.push(`<span class="badge ugp-ban-badge">禁：${esc(bannedNames.join("、"))}</span>`);
             }
           }
+          const canMarkUsed = Boolean(rm.boxUid) && boxUidSet.has(rm.boxUid);
+          const isUsed = canMarkUsed && excludedSet.has(rm.boxUid);
           return `
-            <div class="ugp-mon-card ${rm.shiny ? "is-shiny" : ""}">
+            <div class="ugp-mon-card ${rm.shiny ? "is-shiny" : ""}${isUsed ? " is-ug-used" : ""}">
               ${monImgHtml(rm.id, Boolean(rm.shiny), "", 42, "slot-sprite ugp-mon-sprite", sp?.key || sp?.name || "")}
               <div class="ugp-mon-info">
                 <div class="ugp-mon-name"><span class="mon-dex-code">${esc(code)}</span> ${esc(name)}${rm.shiny ? " ✨" : ""}</div>
                 <div class="ugp-mon-sub">Lv.${rm.level}${esc(rankTxt)}</div>
                 ${badges.length ? `<div class="ugp-mon-badges">${badges.join("")}</div>` : ""}
               </div>
+              ${
+                canMarkUsed
+                  ? `<button type="button" class="btn btn-xs btn-outline ugp-used-btn${isUsed ? " is-used" : ""}" data-ugp-toggle-used-uid="${esc(rm.boxUid)}" title="${isUsed ? "已标记今日已出战：点击取消" : "把这一个标记为今日已出战（之后统筹会跳过它，同物种其他个体仍可选）"}">${isUsed ? "已用 ✓" : "标记已用"}</button>`
+                  : ""
+              }
             </div>
           `;
         })
@@ -1770,6 +1812,9 @@ function renderUndergroundPlannerResultHtml({ simBundle, gameData, isStale = fal
 
       const lootLine = b.lootSummary
         ? ` · 期望碎片 <strong>${b.lootSummary.shards.toFixed(1)}</strong> · 晶洞 <strong>${esc(formatUndergroundGeodeBreakdownZh(b.lootSummary))}</strong> · 神奇糖果 <strong>${b.lootSummary.rareCandy.toFixed(2)}</strong>`
+        : "";
+      const loanLine = b.loan
+        ? ` · <span class="ugp-loan-note">借用 ${esc(b.loan.owner || "好友")}${b.loan.tier ? `（${esc(b.loan.tier)}）` : ""} 加成 <strong>+${Math.round((Number(b.loanBonus) || 0) * 100)}%</strong>（₽/碎片/道具，晶洞不变）</span>`
         : "";
       const banNoteHtml = b.banNotes?.length
         ? `<div class="ugp-ban-note">⚡ 出战前请核对招式禁用：${esc(b.banNotes.join("；"))}</div>`
@@ -1790,7 +1835,7 @@ function renderUndergroundPlannerResultHtml({ simBundle, gameData, isStale = fal
             </div>
           </div>
           <div class="ugp-plan-metrics">
-            期望推进 <strong>${b.avgFloor.toFixed(1)}</strong> 层${b.p20Floor > 0 ? `（P20 ${Math.round(b.p20Floor)} 层）` : ""} · 预计耗时${esc(b.durationText)}${lootLine}
+            期望推进 <strong>${b.avgFloor.toFixed(1)}</strong> 层${b.p20Floor > 0 ? `（P20 ${Math.round(b.p20Floor)} 层）` : ""} · 预计耗时${esc(b.durationText)}${lootLine}${loanLine}
           </div>
           <div class="ugp-mon-grid">
             ${monsHtml}
@@ -1827,6 +1872,7 @@ function renderUndergroundPlannerResultHtml({ simBundle, gameData, isStale = fal
         <span>预计合计碎片 <strong>${ugPlan.aggLoot.shards.toFixed(1)}</strong></span>
         <span>晶洞 <strong>${esc(formatUndergroundGeodeBreakdownZh(ugPlan.aggLoot))}</strong></span>
         <span>神奇糖果 <strong>${ugPlan.aggLoot.rareCandy.toFixed(2)}</strong></span>
+        ${loanBayCount > 0 ? `<span>好友借出 <strong>${loanBayCount}</strong> 槽（加成已计入）</span>` : ""}
         ${ugPlan.reservedCarryCount > 0 ? `<span class="ugp-reserve-note">已为后续趟次预留 ${ugPlan.reservedCarryCount} 只主力</span>` : ""}
       </div>
 

@@ -303,6 +303,53 @@ export function normalizeCustomTaste(rawTaste) {
   return { h, up, n: Math.max(0, Math.trunc(Number(rawTaste.n) || 0)) };
 }
 
+/**
+ * 游戏内「好友借出宠物」适用的玩法（PokeBoom 队伍选择器带「好友借出的」页签的上下文）：
+ *   under（地下通道）/ league:<region>（联盟战，含精英联盟队伍）/ zone:<id>（传说区域，除阿尔宙斯 zone:493、世界首领 zone:wb）/ raid（团体战：2 自家 + 最多 4 借）
+ * 对应本站模式：underground / league_elite / legend_elite / legend_capture / mega_raid。
+ * 异色团体战（raid）在本站是「自家 2 只 + 路人补齐」的小模型，暂不接借出；story 主线章节暂不接。
+ */
+export const FRIEND_LOAN_MODES = ["underground", "league_elite", "legend_elite", "legend_capture", "mega_raid"];
+
+/**
+ * 归一化「好友借出」宠物（PokeBoom 2026-12-31 上线的好友宠物借出）。
+ * 来源：油猴脚本导出的 `## 好友借出` Markdown 段。
+ * bonus 为小数（0.03 = +3%，游戏内对地下通道回程的 ₽ / 碎片 / 道具加成，晶洞不变）。
+ */
+export function normalizeImportedLoans(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (let i = 0; i < raw.length; i++) {
+    const r = raw[i];
+    if (!r || typeof r !== "object") continue;
+    const id = Math.trunc(Number(r.id));
+    if (!Number.isFinite(id) || id <= 0) continue;
+    const shiny = Boolean(r.shiny);
+    const bonusRaw = Number(r.bonus);
+    const status = typeof r.status === "string" ? r.status.trim() : "";
+    const rawReg = String(r.reg || "").trim();
+    const reg = rawReg
+      ? SHINY_REGION_ALIASES[rawReg.toLowerCase()] || SHINY_REGION_ALIASES[rawReg] || ""
+      : "";
+    out.push({
+      uid: typeof r.uid === "string" && r.uid ? r.uid : `loan_${i + 1}_${id}_${shiny ? 1 : 0}`,
+      id,
+      level: clampInt(r.level ?? 100, 1, 100, 100),
+      rank: clampInt(r.rank ?? 0, 0, 5, 0),
+      shiny,
+      taste: normalizeCustomTaste(r.taste),
+      ban: Array.isArray(r.ban) ? [...new Set(r.ban.map(String).filter(Boolean))] : [],
+      owner: typeof r.owner === "string" ? r.owner.trim() : "",
+      tier: typeof r.tier === "string" ? r.tier.trim() : "",
+      bonus: Number.isFinite(bonusRaw) ? Math.max(0, Math.min(0.5, bonusRaw)) : 0,
+      reg,
+      status,
+      available: r.available !== undefined ? Boolean(r.available) : status ? status === "可借" : true,
+    });
+  }
+  return out;
+}
+
 export function createCustomMonEntry(id, overrides = {}) {
   const rawUnequip = Math.trunc(Number(overrides.unequipFromMegaId) || 0);
   const rawOrigLv = Math.trunc(Number(overrides.origLevel ?? overrides.orig_level ?? 0));
@@ -636,6 +683,7 @@ export function normalizeOwnedMegaStones(raw) {
 
 export function hasMegaStoneForMon(mon, customState, gameData) {
   if (!mon || !gameData?.pokemonById) return true;
+  if (mon.isLoan) return true; // 好友借出的超级形态自带形态，不需要自己的超级石
   const sp = gameData.pokemonById.get(Number(mon.id));
   if (!sp || !sp.is_mega) return true;
   const stones = customState?.known ? customState : customState?.ownedMegaStones;
@@ -670,6 +718,8 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
       shinyBonusByRegion: null,
       ownedPlates: null,
       regionProgress: null,
+      loans: [],
+      loansSkipped: 0,
     };
   }
   const lines = String(rawText).replace(/\r\n/g, "\n").split("\n");
@@ -702,6 +752,11 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
   const parsedRegUnlocked = {};
   let parsedLinkTo = "";
 
+  let sawLoansSection = false;
+  let loanHeaders = null;
+  const parsedLoans = [];
+  let loansSkipped = 0;
+
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line) continue;
@@ -731,6 +786,10 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
       if (/^##\s*BOX\b/i.test(line)) {
         section = "box";
         boxHeaders = null;
+      } else if (/^##\s*好友借出/i.test(line)) {
+        section = "loans";
+        loanHeaders = null;
+        sawLoansSection = true;
       } else {
         section = "";
       }
@@ -857,6 +916,56 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
         parsedRegCleared[regKey] = /已通关/.test(statusRaw);
         parsedRegUnlocked[regKey] = !/未解锁/.test(statusRaw);
       }
+    } else if (section === "loans") {
+      if (!loanHeaders && cells.some((c) => c.includes("编号") || c.includes("好友"))) {
+        loanHeaders = cells;
+        continue;
+      }
+      const lCol = makeTableColReader(loanHeaders, cells);
+      const lCode = lCol("编号", 0);
+      const lName = lCol("名称", 1);
+      const lLv = lCol("等级", 2);
+      const lRank = lCol("等阶", 3);
+      const lShiny = lCol("异色", 4);
+      const lTasteFlag = lCol("宝可方块", 5);
+      const lInc = lCol("增益属性", 6);
+      const lDec = lCol("减益属性", 7);
+      const lOwner = lCol("好友", 8);
+      const lTier = lCol("友谊等级", 9);
+      const lBonus = lCol("加成", 10);
+      const lReg = lCol("地区", 11);
+      const lStatus = lCol("状态", 12);
+      const lid = resolveSpeciesIdFromCells(lCode, lName, gameData, maps);
+      if (!lid || !gameData.pokemonById.has(lid)) {
+        loansSkipped++;
+        continue;
+      }
+      const lLvMatch = /\d+/.exec(String(lLv));
+      const lLevel = lLvMatch ? clampInt(Number(lLvMatch[0]), 1, 100, 100) : 100;
+      const lRankVal = parseRankValue(lRank);
+      const lShinyVal = /^(是|true|yes|y|1|✨)$/i.test(String(lShiny).trim());
+      const lTasteVal = parseTasteCells(lTasteFlag, lInc, lDec);
+      const lBonusMatch = /(\d+(?:\.\d+)?)\s*%/.exec(String(lBonus));
+      const lBonusVal = lBonusMatch ? Math.max(0, Math.min(0.5, Number(lBonusMatch[1]) / 100)) : 0;
+      const lRegRaw = String(lReg || "").trim();
+      const lRegKey = lRegRaw
+        ? SHINY_REGION_ALIASES[lRegRaw.toLowerCase()] || SHINY_REGION_ALIASES[lRegRaw] || ""
+        : "";
+      const lStatusRaw = String(lStatus || "").trim();
+      parsedLoans.push({
+        id: lid,
+        level: lLevel,
+        rank: lRankVal,
+        shiny: lShinyVal,
+        taste: lTasteVal,
+        ban: [],
+        owner: String(lOwner || "").trim(),
+        tier: String(lTier || "").trim(),
+        bonus: lBonusVal,
+        reg: lRegKey,
+        status: lStatusRaw || "可借",
+        available: lStatusRaw ? lStatusRaw === "可借" : true,
+      });
     }
   }
 
@@ -889,6 +998,8 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
         }
       : null;
 
+  const loans = normalizeImportedLoans(parsedLoans);
+
   if (!items.length) {
     return {
       items: [],
@@ -898,9 +1009,21 @@ export function parseUserscriptBoxMarkdown(rawText, gameData) {
       shinyBonusByRegion,
       ownedPlates,
       regionProgress,
+      loans,
+      loansSkipped,
     };
   }
-  return { items, skipped, error: "", ownedMegaStones, shinyBonusByRegion, ownedPlates, regionProgress };
+  return {
+    items,
+    skipped,
+    error: "",
+    ownedMegaStones,
+    shinyBonusByRegion,
+    ownedPlates,
+    regionProgress,
+    loans,
+    loansSkipped,
+  };
 }
 
 export function isDefaultPlaceholderRoster(roster) {
@@ -1207,7 +1330,16 @@ export function normalizeCustomState(raw, gameData = null) {
 
   let roster = Array.isArray(raw?.roster)
     ? raw.roster
-        .map((m) => createCustomMonEntry(m?.id, m))
+        .map((m) => {
+          const entry = createCustomMonEntry(m?.id, m);
+          if (m && m.isLoan) {
+            entry.isLoan = true;
+            entry.loanOwner = typeof m.loanOwner === "string" ? m.loanOwner : "";
+            entry.loanTier = typeof m.loanTier === "string" ? m.loanTier : "";
+            entry.loanBonus = Number(m.loanBonus) || 0;
+          }
+          return entry;
+        })
         .filter((m) => !gameData?.pokemonById || gameData.pokemonById.has(m.id))
     : [];
 
@@ -1236,6 +1368,10 @@ export function normalizeCustomState(raw, gameData = null) {
   return {
     roster,
     importedBox,
+    importedLoans: normalizeImportedLoans(raw?.importedLoans).filter(
+      (l) => !gameData?.pokemonById || gameData.pokemonById.has(l.id)
+    ),
+    useFriendLoans: raw?.useFriendLoans !== false,
     ownedMegaStones: normalizeOwnedMegaStones(raw?.ownedMegaStones),
     ownedPlates: normalizeOwnedPlates(raw?.ownedPlates),
     regionProgress: normalizeRegionProgress(raw?.regionProgress),
@@ -1278,6 +1414,8 @@ function writeCustomSimStateNow(customState) {
       JSON.stringify({
         roster: customState.roster || [],
         importedBox: customState.importedBox || [],
+        importedLoans: normalizeImportedLoans(customState.importedLoans),
+        useFriendLoans: customState.useFriendLoans !== false,
         ownedMegaStones: customState.ownedMegaStones || null,
         ownedPlates: customState.ownedPlates || null,
         regionProgress: customState.regionProgress || null,

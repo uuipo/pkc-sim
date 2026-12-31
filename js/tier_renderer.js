@@ -33,6 +33,9 @@ function renderMonMiniCard(mon, gameData, originsById) {
   const growthBadge = gParts.length
     ? ` <span class="badge badge-growth">需补：${esc(gParts.join("、"))}</span>`
     : "";
+  const loanBadge = mon.isLoan
+    ? ` <span class="badge badge-loan" title="好友借出的宠物（每支队伍最多借 1 只）">借：${esc(mon.loanOwner || "好友")}${mon.loanTier ? `（${esc(mon.loanTier)}）` : ""}</span>`
+    : "";
   const orig = originsById?.get(id);
   const originTxt = orig ? [orig.acquisition, orig.rate_summary].filter(Boolean).join(" · ") : "";
 
@@ -41,7 +44,7 @@ function renderMonMiniCard(mon, gameData, originsById) {
       <div class="mon-slot-top">
         ${monImgHtml(id, shiny, "", 48, "slot-sprite", sp?.key || sp?.name || "")}
         <div class="mon-slot-meta">
-          <div class="mon-slot-name"><span class="mon-dex-code">${esc(code)}</span> ${esc(name)}${isUnequip ? ` <span class="badge badge-unequip">需卸超级石</span>` : ""}${growthBadge}</div>
+          <div class="mon-slot-name"><span class="mon-dex-code">${esc(code)}</span> ${esc(name)}${isUnequip ? ` <span class="badge badge-unequip">需卸超级石</span>` : ""}${growthBadge}${loanBadge}</div>
           <div class="mon-slot-sub">Lv.${lv}${rank > 0 ? ` · ${rank}阶` : ""}${shiny ? " · 异色" : ""} · ${esc(types)}</div>
         </div>
       </div>
