@@ -53,7 +53,9 @@ custom/links.json     可选导航链接（线上为空数组 []）
 - **通用自动配队**（精英联盟/传说精英战/传说捕获/超级团体战）接入方式：先按 BOX 算出最佳队 → 把「队里 1 只 → 借出池前 6（按强度）」逐个 `executeCustomSimCall` 模拟比较 → **变好才采用** → 用正式 runs 重跑最终模拟 → 名册/结果卡打 `isLoan/loanOwner/loanTier` 标 `借：好友（友谊等级）`。`今日已用`/`地区未通关` 的不参与。
 - 结果标注：地下通道槽位行 `借用 小白（好朋友） 加成 +3%（₽/碎片/道具，晶洞不变）`；宠物卡 `借：小白（好朋友） +3%`；汇总条 `好友借出 N 槽（加成已计入）`；自动配队阵容槽位把「BOX」标签换成 `借：好友（等级）`。
 - 借来的超级形态（`#248-M` 这种）不走「需持有超级石」过滤（`hasMegaStoneForMon` 对 `mon.isLoan` 直接 true；借来就是该形态）。
+- **超级形态「每队 1 只」修复（2027-01-01）**：游戏规则「每支队伍只能有一只超级进化宝可梦」把我方 + 好友借出的算在一起 —— 借来的超级形态不能和自家超级形态同队（也不能同种超级形态两只）。现在自动配队（`custom_engine.js`，`validateSquadSlice`）与地下通道多槽统筹（`underground_planner.js`，`ugTeamIsLegalForWeb`）的借出替换试验都会先校验换入后的整队合法性，不合法（如 2 只超级形态）直接跳过该次试验；队里已有自家超级形态时，借来的超级形态只会去替换掉那个槽位。回归：`../_build/e2e/e2e_bug2_mega_loan.mjs`（4 个借出玩法）、`../_build/e2e/e2e_bug2_ug_loan.mjs`（多槽统筹）。
 - 规则来源：游戏内说明（`每支队伍只能借用 1 只` / `+3% / +6% / +10% / +15%，晶洞数量不变` / 团体战 `最多可借 4 只，和你自己的 2 只一起出战`）+ 数据 `config.FRIENDS.LOOT=[.03,.06,.1,.15]`、`LEVELS=[1,15,40,80]`。
+- 好友借出名单来源：油猴 v1.6.0 起导出前会自己同源 `GET /api/friends`（和游戏好友页「刷新」同协议）拉最新名单（`list[].loans`），不再依赖存档里过期的 `bonds.list`；失败退回存档。`## 好友借出` Markdown 格式不变，本站解析不用改。
 - 改过的文件：`js/custom_box.js`（`normalizeImportedLoans`、`FRIEND_LOAN_MODES`、`parseUserscriptBoxMarkdown` 好友借出段、`normalizeCustomState`/`writeCustomSimStateNow` 持久化 `importedLoans`+`useFriendLoans`、`hasMegaStoneForMon` isLoan、roster 保留 isLoan）、`js/custom_controller.js`（导入写入 importedLoans、清空 BOX 清借出、反馈文案、`data-custom-use-loans` 开关）、`js/custom_engine.js`（`autoBuildTeamFromBox` 借出替换搜索 + 打标）、`js/underground_planner.js`（借出候选池受 `useFriendLoans` 控制 + 替换优化 + 加成计入）、`js/custom_renderer.js` + `js/app.js`（侧栏开关 + 徽章）、`js/tier_renderer.js`（`renderMonMiniCard` 借出徽章）、`css/custom_sim.css`；`index.html`/`pokedex.html` 删掉「公告 / 配套油猴辅助插件与安装说明」整块。
 
 ### 一键同步：油猴 v1.5.0 的 `#pbkbox=` 自动导入

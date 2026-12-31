@@ -1337,6 +1337,11 @@ export async function autoBuildTeamFromBox({
   // 游戏规则（league:<region> / zone:<id> 的队伍选择器有「好友借出的」页签）：每支队伍最多借 1 只。
   // 做法：上方已按 BOX 算出最佳队；这里只尝试「把队里 1 只换成借出池里的 1 只」重新模拟，变好才采用。
   // 借来的超级形态自带形态，不需要我们自己的超级石；开关 customState.useFriendLoans=false 时不参与。
+  // 重要（2027-01-01 修）：换入借出宠物后**整队**仍须满足与上方 recommend 搜索相同的合法性约束
+  //   （validateSquadSlice：单队最多 1 只超级进化宝可梦 / 精英联盟·传说精英战同种不可重复 / 合体互斥 / 传说上限）。
+  //   游戏规则「每支队伍只能有一只超级进化宝可梦」是把我方 + 好友借出的算在一起数的：
+  //   借来的超级形态（如 #445-M 超级烈咬陆鲨）也是超级进化宝可梦，不能和自家超级形态同队 ——
+  //   队里已有自家超级形态时，借入超级形态只能去替换掉那个槽位（替换后全队仍 1 只），其余槽位直接跳过。
   let loanChosen = null;
   if (
     !isTowerClimb &&
@@ -1345,6 +1350,12 @@ export async function autoBuildTeamFromBox({
     Array.isArray(customState?.importedLoans) &&
     customState.importedLoans.length > 0
   ) {
+    const strictSpeciesDup =
+      modeKey === "league_elite" ||
+      modeKey === "legend_elite" ||
+      (modeKey === "mega_raid" && modeCtx?.megaSubMode !== "mega_chapter");
+    const trialTeamLegal = team =>
+      validateSquadSlice(team, gameData, modeCtx?.maxLegends ?? -1, false, strictSpeciesDup, "").length === 0;
     const loanSpecs = [];
     for (const ln of customState.importedLoans) {
       if (!ln || ln.available === false) continue;
@@ -1395,6 +1406,8 @@ export async function autoBuildTeamFromBox({
         for (let slot = 0; slot < rawTeam.length; slot++) {
           const trialTeam = rawTeam.slice();
           trialTeam[slot] = { ...ls.spec };
+          // 借入后整队不合法（如队里已有自家超级形态 + 借来超级形态 = 2 只超级进化）→ 跳过这次试验
+          if (!trialTeamLegal(trialTeam)) continue;
           let trialSim = null;
           try {
             trialSim = await executeCustomSimCall({

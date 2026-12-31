@@ -1242,6 +1242,9 @@ export async function planUndergroundBaysWasm({
         for (const lc of ranked) {
           const team = entry.team.slice();
           team[slot] = lc.spec;
+          // 借入后整队仍须合法（与跨槽互换同一把尺 ugTeamIsLegalForWeb）：
+          // 单队最多 1 只超级进化宝可梦 —— 借来的超级形态与自家超级形态不能同队（只能替换掉原来那只超级形态）
+          if (!ugTeamIsLegalForWeb(team, gameData)) continue;
           trials.push({ slot, lc, team });
         }
       }
